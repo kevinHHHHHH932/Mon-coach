@@ -505,6 +505,17 @@ body.th3 #app, body.th3 .wrap { background: #F4F0E6; }
 .hhero .hh1 { line-height: 1.15 !important; }
 .hhero small { display: block; margin-bottom: 4px; }
 .th3 .hhero .back { margin-bottom: 8px; }
+/* titre en bandeau pleine largeur, cadre noir */
+.th3 .hhero .hh1, .th3 .hero h1, .th3 .top h1 { display: block; width: 100%; box-sizing: border-box; background: #FACC15; border: 2px solid #14181A; border-radius: 16px; padding: 10px 14px 8px; margin-top: 8px; line-height: 1.05 !important; }
+.th3 .hh1 span, .th3 .hero h1 span, .th3 .top .L { background: none !important; padding: 0 !important; color: #14181A !important; }
+.th3 .hhero > div, .th3 .hero > div { min-width: 0; width: 100%; }
+/* barre du bas : bandeau avec une case cerclée par onglet */
+.th3 .nav.dock { padding: 8px 8px calc(env(safe-area-inset-bottom) + 6px) !important; gap: 6px; }
+.th3 .nav.dock button { border: 2px solid #14181A !important; border-radius: 14px !important; background: #FFFCF5 !important; min-height: 56px; justify-content: center; gap: 2px; padding: 4px 0; }
+.th3 .nav.dock button .di, .th3 .nav.dock button.on .di { background: transparent !important; border: 0 !important; width: 30px; height: 28px; transform: none; opacity: 1; filter: none; }
+.th3 .nav.dock button.on { background: #FACC15 !important; }
+.th3 .nav.dock button .dl { font-size: 9px; }
+.th3 .nav.dock button .dl { font-size: 8.5px; letter-spacing: -.01em; } .th3 .nav.dock { gap: 4px; padding-left: 6px !important; padding-right: 6px !important; }
 .wsolo button { aspect-ratio: auto !important; min-height: 96px; }
 .swthumb svg { width: 100% !important; height: auto !important; display: block; }
 #printzone { display: none; }
@@ -1829,7 +1840,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-1302';
+var APPVER = '2026.12.02-1308';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
