@@ -563,6 +563,64 @@ body.th3 #app, body.th3 .wrap { background: var(--p); }
 .th3[data-pal="multi"] .t3q button:nth-child(2) { background: #D5F5E8; }
 .th3[data-pal="multi"] .t3q button:nth-child(3) { background: #E6DFFF; }
 .pgrow .tt small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; -webkit-line-clamp: unset !important; line-height: 1.35; }
+/* ===== « Douce » : pastel, arrondi, ombres légères, sans gros contours. Hérite de la mise en page Atelier (.th3) ===== */
+body.th4[data-pal="poudre"] { --p:#FBF3F1; --c:#FFFFFF; --i:#3B2A33; --a:#F2A7B8; --on:#3B2A33; --m:#8A7480; --l:#F0DDE0; --h:#4A2F3C; --hf:#FFF5F6; --t:#FCE4E9; --g2:#7BB394; --g3:#E3A857; }
+body.th4[data-pal="sauge"] { --p:#F3F6F1; --c:#FFFFFF; --i:#243229; --a:#A8CDB0; --on:#243229; --m:#74857A; --l:#DDE7DB; --h:#2F4A3A; --hf:#F4FAF5; --t:#E2F0E5; --g2:#6FA8C4; --g3:#E3A857; }
+body.th4[data-pal="lavande"] { --p:#F6F3FB; --c:#FFFFFF; --i:#2B2540; --a:#C4B5F0; --on:#2B2540; --m:#82799C; --l:#E4DEF3; --h:#3C3360; --hf:#F7F4FF; --t:#EAE3FB; --g2:#7BB394; --g3:#F2A7B8; }
+body.th4[data-pal="ciel"] { --p:#F1F7FB; --c:#FFFFFF; --i:#1F3040; --a:#9CCBEF; --on:#1F3040; --m:#6E8296; --l:#D9E7F2; --h:#2A4560; --hf:#F2F9FF; --t:#DCEEFB; --g2:#7BB394; --g3:#F0B35E; }
+body.th4[data-pal="peche"] { --p:#FDF5EE; --c:#FFFFFF; --i:#42291D; --a:#F6B792; --on:#42291D; --m:#8F7566; --l:#F2E1D2; --h:#5A3524; --hf:#FFF7F0; --t:#FDE6D6; --g2:#7BB394; --g3:#E58A8A; }
+body.th4[data-pal="sable"] { --p:#F6F2EC; --c:#FFFFFF; --i:#35291C; --a:#D9C3A0; --on:#35291C; --m:#85796A; --l:#E7DECF; --h:#4B3B28; --hf:#FBF6EC; --t:#EFE5D3; --g2:#86A98B; --g3:#D49A5A; }
+body.th4 { --sh: 0 6px 20px rgba(70, 50, 60, .08); font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif; }
+.th4 .d, .th4 .hh1, .th4 .nm, .th4 h1, .th4 .sec > .t, .th4 .tnum, .th4 .stat b, .th4 .player .count, .th4 .t3t, .th4 .t3cta, .th4 .t3r b { font-family: ui-serif, "New York", Georgia, serif !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: -.01em; }
+.th4 .tsec { font-family: -apple-system, Inter, sans-serif !important; font-weight: 700 !important; font-size: 11.5px; letter-spacing: .1em; }
+/* cartes : fond blanc, filet très léger, ombre douce */
+.th4 .tlist, .th4 .card, .th4 .kbox, .th4 .nulist, .th4 .scard, .th4 .ecard, .th4 .mini, .th4 .ex, .th4 .tile, .th4 .next, .th4 .nxcard, .th4 .stat div, .th4 .warmd, .th4 .tipc, .th4 .trow, .th4 .t3q button, .th4 .t3rings { border: 1px solid var(--l) !important; border-radius: 22px !important; box-shadow: var(--sh) !important; background: var(--c) !important; }
+.th4 .tlist { border: 0 !important; background: none !important; box-shadow: none !important; gap: 12px; }
+.th4 .trow.tdone { background: var(--t) !important; }
+.th4 .ti { border: 0 !important; background: var(--t) !important; border-radius: 16px; }
+.th4 .hpill, .th4 .tchips button, .th4 .chip, .th4 .nupill, .th4 .numeal button, .th4 .nupor button, .th4 .nuacts button, .th4 .btns button, .th4 .rate button, .th4 .mode, .th4 .bx, .th4 .back { border: 1px solid var(--l) !important; border-radius: 999px !important; box-shadow: none !important; background: var(--c) !important; }
+.th4 .tchips button.on, .th4 .numeal button.on, .th4 .nupor button.on, .th4 .nucount button.on, .th4 .rate button.on { background: var(--a) !important; color: var(--on) !important; border-color: var(--a) !important; }
+/* boutons : pastilles pleines */
+.th4 .btn, .th4 .cta, .th4 .nubig, .th4 .nubig.alt, .th4 button.done, .th4 .btns .main, .th4 .mode button.on, .th4 .tgo, .th4 .tpm.dark { background: var(--a) !important; color: var(--on) !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 4px 12px rgba(70, 50, 60, .12) !important; font-weight: 700; }
+.th4 .nubig:not(.alt) { background: var(--h) !important; color: var(--hf) !important; }
+.th4 .tgo.ghost, .th4 .tpm { background: var(--c) !important; color: var(--i) !important; border: 1px solid var(--l) !important; box-shadow: none !important; }
+.th4 input, .th4 select, .th4 textarea, .th4 .nusearch input { border: 1px solid var(--l) !important; border-radius: 14px !important; background: var(--c) !important; }
+.th4 .player .bar { border: 0 !important; background: var(--l) !important; border-radius: 99px; }
+.th4 .vis, .th4 .wthumb, .th4 .swthumb { border: 1px solid var(--l) !important; border-radius: 22px; }
+.th4 .sticker { border: 0 !important; background: var(--a) !important; border-radius: 999px; }
+/* titre : texte simple, sans bandeau cerclé */
+.th4 .hhero .hh1, .th4 .hero h1, .th4 .top h1 { background: none !important; border: 0 !important; padding: 0 !important; margin-top: 6px; font-size: 30px; line-height: 1.1 !important; color: var(--i) !important; }
+.th4 .hhero .hh1 span, .th4 .hero h1 span { color: var(--i) !important; background: linear-gradient(transparent 62%, var(--a) 62%) !important; padding: 0 2px !important; }
+/* accueil */
+.th4 .t3hero { background: var(--h); border: 0; border-radius: 28px; box-shadow: 0 10px 28px rgba(70, 50, 60, .18); }
+.th4 .t3t { font-size: 32px; }
+.th4 .t3cta { border-radius: 999px; font-size: 19px; box-shadow: none; }
+.th4 .t3q button { color: var(--i); }
+.th4 .t3r b { font-size: 17px; }
+/* barre du bas : flottante, cases sans contour, onglet actif teinté */
+.th4 .nav.dock { background: var(--c) !important; border: 0 !important; border-radius: 26px 26px 0 0 !important; box-shadow: 0 -6px 24px rgba(70, 50, 60, .1) !important; }
+.th4 .nav.dock button { border: 0 !important; background: transparent !important; border-radius: 18px !important; }
+.th4 .nav.dock button.on { background: var(--t) !important; }
+.th4 .nav.dock button .dl { color: var(--m) !important; font-weight: 700; }
+.th4 .nav.dock button.on .dl { color: var(--i) !important; }
+.th4 .nav.dock button .di { filter: grayscale(.4) !important; opacity: .85; }
+.th4 .nav.dock button.on .di { filter: none !important; opacity: 1; }
+/* sélecteur */
+.th4 .palpick button { border: 1px solid var(--l) !important; border-radius: 16px; box-shadow: none; }
+.th4 .palpick button.on { background: var(--t) !important; outline: 2px solid var(--a); color: var(--i) !important; }
+.th4 .palpick i { border: 0 !important; border-radius: 12px; }
+.th4 .thpick button { border: 1px solid var(--l) !important; border-radius: 16px; }
+.th4 .thpick button.on { outline: 2px solid var(--a); }
+.pal4 button.on { outline: 3px solid #F2A7B8; }
+/* polices des boutons + boutons au style inline (ex. « Valider mes infos ») */
+.th4 button { font-family: -apple-system, "SF Pro Text", Inter, system-ui, sans-serif !important; letter-spacing: 0 !important; }
+.th4 .t3cta { font-family: ui-serif, "New York", Georgia, serif !important; }
+.th4 button[style*="Anton"] { background: var(--a) !important; color: var(--on) !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 4px 12px rgba(70, 50, 60, .12) !important; font-weight: 700 !important; font-size: 17px !important; }
+.th4 .seg button, .th4 button[data-sex] { border: 1px solid var(--l) !important; background: var(--c) !important; color: var(--i) !important; border-radius: 14px !important; }
+.th4 .seg button.on, .th4 button[data-sex].on { background: var(--a) !important; color: var(--on) !important; border-color: var(--a) !important; }
+.th4 .note, .th4 .banner { background: transparent !important; border: 0 !important; }
+.th4 button[data-metric] { border: 1px solid var(--l) !important; background: var(--c) !important; color: var(--i) !important; border-radius: 999px !important; }
+.th4 button[data-metric][style*="background"] { background: var(--a) !important; border-color: var(--a) !important; }
 .wsolo button { aspect-ratio: auto !important; min-height: 96px; }
 .swthumb svg { width: 100% !important; height: auto !important; display: block; }
 #printzone { display: none; }
@@ -1887,7 +1945,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-2013';
+var APPVER = '2026.12.02-2150';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -3771,6 +3829,20 @@ function palBox() {
   document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-pal]'); if (!b) return; ST.theme = 'th3'; ST.pal = b.dataset.pal; save(); applyTheme(); route(); });
   /* le poids passe dans Profil */
   var _pr = profil; profil = function () { var h = _pr(), i = h.indexOf('<b>Mon suivi</b>'); if (i < 0) return h; var j = h.lastIndexOf('<div class="trow', i); if (j < 0) return h; var w = lastBody('poids'); return h.slice(0, j) + trow({ icon: 'ruler', col: '#FDE68A', t: 'Mon poids' + (w ? ' · ' + String(w).replace('.', ',') + ' kg' : ''), s: 'Saisir mon poids et mes mensurations', attr: 'data-mesgo="1"', right: GO }) + h.slice(j); };
+})();
+/* ---------- Style « Douce » : mêmes écrans que l'Atelier, mais pastel, arrondi, sans gros contours (réversible) ---------- */
+var PALS4 = [['poudre', 'Rose poudré', '#FBF3F1', '#F2A7B8', '#4A2F3C'], ['sauge', 'Sauge', '#F3F6F1', '#A8CDB0', '#2F4A3A'], ['lavande', 'Lavande', '#F6F3FB', '#C4B5F0', '#3C3360'], ['ciel', 'Ciel', '#F1F7FB', '#9CCBEF', '#2A4560'], ['peche', 'Pêche', '#FDF5EE', '#F6B792', '#5A3524'], ['sable', 'Sable', '#F6F2EC', '#D9C3A0', '#4B3B28']];
+function pal4Key() { return PALS4.some(function (p) { return p[0] === ST.pal4; }) ? ST.pal4 : 'poudre'; }
+(function () {
+  var _j = jour; jour = function () { if (ST.theme !== 'th4') return _j(); ST.theme = 'th3'; try { return _j(); } finally { ST.theme = 'th4'; } };
+  var _tb = themeBox; themeBox = function () {
+    return _tb() + tsec('STYLE « DOUCE » · PASTEL, ARRONDI') + '<div class="palpick pal4">' + PALS4.map(function (p) { var on = ST.theme === 'th4' && pal4Key() === p[0]; return '<button type="button" data-pal4="' + p[0] + '" class="' + (on ? 'on' : '') + '" aria-label="Style doux ' + p[1] + '"><i style="background:linear-gradient(135deg,' + p[2] + ' 0 45%,' + p[3] + ' 45% 75%,' + p[4] + ' 75%)"></i><span>' + p[1] + '</span></button>'; }).join('') + '</div>';
+  };
+  var _ap = applyTheme; applyTheme = function () {
+    _ap(); var d = ST.theme === 'th4'; document.body.classList.toggle('th4', d);
+    if (d) { document.body.classList.add('th3'); document.body.setAttribute('data-pal', pal4Key()); var P = PALS4.filter(function (p) { return p[0] === pal4Key(); })[0], m = document.querySelector('meta[name=theme-color]'); if (m && P) m.setAttribute('content', P[2]); }
+  };
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-pal4]'); if (!b) return; ST.theme = 'th4'; ST.pal4 = b.dataset.pal4; save(); applyTheme(); route(); });
 })();
 /* ---------- Saisie des pas pour n'importe quel jour (fiche : date + nombre de pas) ---------- */
 var STP = { el: null, iso: '' };
