@@ -439,6 +439,63 @@ body.th2 #app, body.th2 .wrap { background: #0B0E13; }
 .th2 .hpill { background: rgba(255,255,255,.1) !important; color: #fff !important; border-color: rgba(255,255,255,.2) !important; }
 .th2 .btn, .th2 .cta { background: #D4F53C !important; color: #0B0E13 !important; border-color: #D4F53C !important; box-shadow: none !important; }
 .th2 button.done { background: #D4F53C !important; color: #0B0E13 !important; border-color: #D4F53C !important; box-shadow: none !important; }
+/* ===== « Atelier » jaune : papier #F4F0E6, encre #14181A, accent #FACC15. Activé seulement si choisi (Profil → Apparence) ===== */
+body.th3 { --paper: #F4F0E6; --ink: #14181A; --sand: #FFFCF5; --yellow: #FACC15; --tint: #F4F0E6; --acc: #14181A; background: #F4F0E6 !important; color: #14181A; font-family: Inter, -apple-system, system-ui, sans-serif; }
+body.th3[data-tab] { --tint: #F4F0E6; --acc: #14181A; }
+body.th3 #app, body.th3 .wrap { background: #F4F0E6; }
+.th3 .d, .th3 .hh1, .th3 .nm, .th3 .tsec, .th3 h1, .th3 .sec > .t, .th3 .tnum, .th3 .stat b, .th3 .player .count { font-family: Anton, Impact, sans-serif !important; font-weight: 400 !important; letter-spacing: .01em; text-transform: uppercase; }
+.th3 .tsec { color: #5C665F !important; font-family: Inter, sans-serif !important; font-weight: 800 !important; font-size: 12px; letter-spacing: .12em; }
+.th3 .hhero, .th3 .hero, .th3 .top, .th3 .top[style*="#111111"] { background: #F4F0E6 !important; color: #14181A !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+.th3 .hhero small, .th3 .hero small, .th3 .top .k { color: #5C665F !important; opacity: 1 !important; }
+.th3 .hh1 span, .th3 .hero h1 span, .th3 .top .L { color: #14181A !important; background: #FACC15; padding: 0 8px; border-radius: 8px; }
+.th3 .hsub, .th3 .hday { color: #5C665F !important; opacity: 1; }
+.th3 .hpill { background: #FFFCF5 !important; color: #14181A !important; border: 2px solid #14181A !important; }
+.th3 .tlist, .th3 .card, .th3 .kbox, .th3 .nulist, .th3 .scard, .th3 .ecard, .th3 .mini, .th3 .ex, .th3 .tile, .th3 .next, .th3 .nxcard, .th3 .stat div, .th3 .warmd, .th3 .tipc { background: #FFFCF5 !important; border: 2px solid #14181A !important; border-radius: 18px !important; box-shadow: none !important; }
+.th3 .tlist { border: 0 !important; background: none !important; gap: 10px; }
+.th3 .trow { background: #FFFCF5 !important; border: 2px solid #14181A !important; border-radius: 18px !important; box-shadow: none !important; }
+.th3 .trow.tdone { background: #FFF6CC !important; }
+.th3 .ti { border: 2px solid #14181A !important; border-radius: 12px; }
+.th3 .tgo, .th3 .tpm.dark { background: #FACC15 !important; color: #14181A !important; border: 2px solid #14181A !important; }
+.th3 .tgo.ghost, .th3 .tpm { background: #FFFCF5 !important; color: #14181A !important; border: 2px solid #14181A !important; }
+.th3 .tt small, .th3 .tt em, .th3 small, .th3 .note, .th3 .foot { color: #5C665F !important; }
+.th3 .tt em u { background: #14181A !important; }
+.th3 .tt em { background: #E2D9C8 !important; }
+.th3 .note, .th3 .banner { background: #FFFCF5 !important; border-color: #E2D9C8 !important; }
+.th3 .btn, .th3 .cta, .th3 .nubig.alt, .th3 button.done, .th3 .btns .main, .th3 .mode button.on, .th3 .nubig { background: #FACC15 !important; color: #14181A !important; border: 2px solid #14181A !important; box-shadow: none !important; border-radius: 16px; }
+.th3 .nubig:not(.alt) { background: #14181A !important; color: #FACC15 !important; }
+.th3 .btns button, .th3 .rate button, .th3 .mode, .th3 .bx, .th3 .back, .th3 .tchips button, .th3 .chip, .th3 .nupill, .th3 .numeal button, .th3 .nupor button, .th3 .nuacts button { background: #FFFCF5 !important; color: #14181A !important; border: 2px solid #14181A !important; box-shadow: none !important; }
+.th3 .tchips button.on, .th3 .numeal button.on, .th3 .nupor button.on, .th3 .nucount button.on, .th3 .rate button.on { background: #FACC15 !important; }
+.th3 input, .th3 select, .th3 textarea, .th3 .nusearch input { background: #FFFCF5 !important; color: #14181A !important; border: 2px solid #14181A !important; }
+.th3 .player, .th3 .nusheet-in, .th3 #rplan > div, .th3 .nusearch { background: #F4F0E6 !important; color: #14181A !important; }
+.th3 .player .bar { background: #FFFCF5 !important; border: 2px solid #14181A !important; }
+.th3 .player .bar div { background: #FACC15 !important; }
+.th3 .player .count { color: #14181A !important; }
+.th3 .vis, .th3 .wthumb, .th3 .swthumb { background: #FFFCF5 !important; border: 2px solid #E2D9C8; border-radius: 18px; }
+.th3 .sticker { background: #FACC15 !important; color: #14181A !important; border: 2px solid #14181A !important; box-shadow: none !important; transform: none !important; }
+.th3 .nav.dock { background: #F4F0E6 !important; border: 0 !important; border-top: 2px solid #14181A !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.th3 .nav.dock button .dl { color: #5C665F !important; font-weight: 800; }
+.th3 .nav.dock button .di { filter: grayscale(1) contrast(.9); opacity: .75; background: transparent !important; box-shadow: none !important; }
+.th3 .nav.dock button.on .di { filter: none; opacity: 1; background: #FACC15 !important; border: 2px solid #14181A; box-shadow: none !important; transform: none; }
+.th3 .nav.dock button.on .dl { color: #14181A !important; }
+.th3 .nav.dock button.on::after { display: none; }
+.th3 .thpick button { background: #FFFCF5 !important; color: #14181A !important; border: 2px solid #14181A; }
+.th3 .thpick button.on { outline: 4px solid #FACC15; }
+/* accueil Atelier */
+.t3hero { background: #14181A; color: #fff; border-radius: 24px; padding: 20px; }
+.t3k { color: #FACC15; font-weight: 800; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.t3t { font-family: Anton, Impact, sans-serif; font-size: 40px; line-height: 1; text-transform: uppercase; margin: 8px 0 6px; overflow-wrap: anywhere; }
+.t3s { color: #C9CFCB; font-size: 14px; font-weight: 600; }
+.t3cta { display: block; width: 100%; margin-top: 16px; min-height: 58px; border: 0; border-radius: 16px; background: #FACC15; color: #14181A; font-family: Anton, Impact, sans-serif; font-size: 22px; letter-spacing: .02em; }
+.t3q { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.t3q button { min-height: 64px; border: 2px solid #14181A; border-radius: 18px; background: #FFFCF5; color: #14181A; font: inherit; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.t3q i { font-style: normal; font-size: 20px; line-height: 1; }
+.t3rings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; background: #FFFCF5; border: 2px solid #14181A; border-radius: 22px; padding: 14px 6px; }
+.t3r { position: relative; display: flex; flex-direction: column; align-items: center; }
+.t3r b { position: absolute; top: 28px; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 18px; }
+.t3r small { margin-top: 4px; font-size: 11px; font-weight: 700; color: #5C665F; }
+.th3 .hhero .hring, .th3 .hhero .hupd2 { display: none; }
+.th3 .t3top + .hsec .tlist > .trow:first-child { display: none; }
+.th3 .hhero { padding-bottom: 4px; margin-bottom: 0; }
 .wsolo button { aspect-ratio: auto !important; min-height: 96px; }
 .swthumb svg { width: 100% !important; height: auto !important; display: block; }
 #printzone { display: none; }
@@ -1763,7 +1820,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-1230';
+var APPVER = '2026.12.02-1253';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -3479,9 +3536,9 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
     var row = '<div class="tlist" style="margin-top:8px">' + trow({ icon: 'chart', col: '#E9D5FF', t: 'Mon tableau de bord', s: 'Calories, activité, poids, progression', attr: 'data-go="bord"', right: GO }) + '</div>'; var k = h.lastIndexOf('<div class="foot"'); return k > -1 ? h.slice(0, k) + row + h.slice(k) : h + row; };
 })();
 /* ---------- APPARENCE : version 1 (actuelle) ou proposition 2 « Nuit », réversible à tout moment ---------- */
-function applyTheme() { document.body.classList.toggle('th2', ST.theme === 'th2'); var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', ST.theme === 'th2' ? '#0B0E13' : '#111111'); }
-function themeBox() { var t = ST.theme === 'th2' ? 'th2' : 'v1'; return tsec('APPARENCE') + '<div class="thpick"><button type="button" data-theme="v1" class="' + (t === 'v1' ? 'on' : '') + '"><i style="background:linear-gradient(135deg,#FFFDF8 0 55%,#FF7A1A 55% 70%,#FACC15 70%);border:3px solid #111"></i>Version 1<small style="display:block;font-weight:700">Actuelle · claire, contrastée</small></button><button type="button" data-theme="th2" class="' + (t === 'th2' ? 'on' : '') + '"><i style="background:linear-gradient(135deg,#0B0E13 0 55%,#233154 55% 75%,#D4F53C 75%)"></i>Proposition 2 « Nuit »<small style="display:block;font-weight:700">Sombre, premium · à l\'essai</small></button></div><div class="note" style="margin:6px 4px 0">Change quand tu veux : ça ne touche à aucune donnée.</div>'; }
-document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-theme]'); if (!b) return; ST.theme = b.dataset.theme === 'th2' ? 'th2' : ''; save(); applyTheme(); route(); });
+function applyTheme() { document.body.classList.toggle('th2', ST.theme === 'th2'); document.body.classList.toggle('th3', ST.theme === 'th3'); var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', ST.theme === 'th2' ? '#0B0E13' : ST.theme === 'th3' ? '#F4F0E6' : '#111111'); }
+function themeBox() { var t = ST.theme === 'th2' ? 'th2' : ST.theme === 'th3' ? 'th3' : 'v1'; return tsec('APPARENCE') + '<div class="thpick"><button type="button" data-theme="v1" class="' + (t === 'v1' ? 'on' : '') + '"><i style="background:linear-gradient(135deg,#FFFDF8 0 55%,#FF7A1A 55% 70%,#FACC15 70%);border:3px solid #111"></i>Version 1<small style="display:block;font-weight:700">Actuelle · claire, contrastée</small></button><button type="button" data-theme="th2" class="' + (t === 'th2' ? 'on' : '') + '"><i style="background:linear-gradient(135deg,#0B0E13 0 55%,#233154 55% 75%,#D4F53C 75%)"></i>Proposition 2 « Nuit »<small style="display:block;font-weight:700">Sombre, premium · à l\'essai</small></button><button type="button" data-theme="th3" class="' + (t === 'th3' ? 'on' : '') + '" style="grid-column:1/-1"><i style="background:linear-gradient(135deg,#F4F0E6 0 50%,#14181A 50% 75%,#FACC15 75%);border:2px solid #14181A"></i>« Atelier » jaune<small style="display:block;font-weight:700">Papier, encre noire, accent jaune · nouvelle direction</small></button></div><div class="note" style="margin:6px 4px 0">Change quand tu veux : ça ne touche à aucune donnée.</div>'; }
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-theme]'); if (!b) return; ST.theme = /^th[23]$/.test(b.dataset.theme) ? b.dataset.theme : ''; save(); applyTheme(); route(); });
 (function () { var _route = route; route = function () { applyTheme(); _route(); };
   var _pf = profil; profil = function () { var h = _pf(), i = h.lastIndexOf('<div class="foot"'); return i > -1 ? h.slice(0, i) + '<div class="hsec">' + themeBox() + '</div>' + h.slice(i) : h + '<div class="hsec">' + themeBox() + '</div>'; };
   var _bord = bord; bord = function () { var h = _bord(); return h.replace(tsec('PERSONNALISER'), themeBox() + tsec('PERSONNALISER')); };
@@ -3604,6 +3661,26 @@ function safetyCard() { var A = safetyAlerts(); if (!A.length) return ''; return
   encObj = function (obj, key) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(obj === ST ? stJSON(obj) : JSON.stringify(obj))).then(function (ct) { return { iv: b64(iv), ct: b64(ct) }; }); };
   var _dec = decObj; decObj = function (box, key) { return _dec(box, key).then(function (o) { return relinkFood(o); }); };
   var _r = route, RLST = null; route = function () { if (RLST !== ST) { RLST = ST; relinkFood(ST); } _r(); };
+})();
+/* ---------- Thème « Atelier » (jaune) : accueil en 3 blocs + anneaux, réversible ---------- */
+function th3Ring(frac, txt, lab, col) { var r = 26, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, frac || 0)); return '<div class="t3r"><svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E2D9C8" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><b>' + txt + '</b><small>' + lab + '</small></div>'; }
+function th3Top() {
+  var f = food(), T = targets(f), E = eaten(f), M = macroTargets(T), ss = suggestSession(), st = stepsOf(dkey()), g = stepGoal(), h = '';
+  var title, sub, cta, attr;
+  if (ss.done) { title = 'Séance faite'; sub = 'Bien joué. Récupère et mange pour progresser.'; cta = 'Voir mon suivi →'; attr = 'data-go="suivi"'; }
+  else if (ss.rest) { title = 'Repos actif'; sub = esc(ss.txt); cta = 'Mobilité →'; attr = 'data-play="daily"'; }
+  else { title = 'Séance ' + ss.L + ' · ' + esc(ss.s.word); sub = esc(ss.s.time).toLowerCase() + ' · ' + ss.s.ex.length + ' exercices'; cta = 'Commencer →'; attr = 'data-startrun="' + ss.L + '"'; }
+  h += '<div class="hsec t3top"><div class="t3hero"><span class="t3k">Ta séance du jour</span><div class="t3t">' + title + '</div><div class="t3s">' + sub + '</div><button type="button" class="t3cta" ' + attr + '>' + cta + '</button></div>';
+  h += '<div class="t3q"><button type="button" data-eat="1"><i>+</i>Repas</button><button type="button" data-go="activite"><i>+</i>Activité</button><button type="button" data-mesgo="1"><i>+</i>Poids</button></div>';
+  h += '<div class="t3rings">' + th3Ring(E.k / Math.max(1, M.k), E.k, 'kcal / ' + M.k, '#14181A') + th3Ring(st / g, st >= 1000 ? (st / 1000).toFixed(1).replace('.', ',') + 'k' : st, 'pas / ' + (g / 1000) + 'k', '#5E7D63') + th3Ring(E.p / Math.max(1, M.p), E.p, 'prot. / ' + M.p + ' g', '#B88A00') + '</div></div>';
+  return h;
+}
+(function () {
+  var _j = jour; jour = function () {
+    var h = _j(); if (ST.theme !== 'th3') return h;
+    var i = h.indexOf('<div class="hsec">'); if (i < 0) return h;
+    return h.slice(0, i) + th3Top() + h.slice(i);
+  };
 })();
 
 route();
