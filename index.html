@@ -684,7 +684,7 @@ function finish(L) {
     else if (FEEL === 'fac') adapt.push('Tu as trouvé la séance <b>facile</b> : les exercices que tu n\'avais pas notés montent d\'un cran.' + (pf && pf.feel === 'fac' ? ' Deux séances faciles d\'affilée : si ça continue, refais l\'entretien avec le coach pour passer un cap.' : ''));
     else adapt.push('Séance <b>bien dosée</b> : on garde le cap. Si c\'est encore « bien » la prochaine fois, ça monte.');
     FEEL = ''; }
-  ST.log.push(entry); if (ST.log.length > 400) ST.log = ST.log.slice(-400);
+  ST.log.push(entry); if (ST.log.length > 400) ST.log.slice(0, ST.log.length - 400).forEach(function (x) { if (x.ex && x.ex.length) x.ex = []; });
   ST.cur[ck] = { checks: {}, rate: {}, maxv: {}, note: {} };
   LASTBILAN = { L: L, res: res, cross: cross, adapt: adapt }; save(); go('bilan');
 }
@@ -1763,7 +1763,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-1149';
+var APPVER = '2026.12.02-1230';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -3579,6 +3579,31 @@ function warmCard(L) {
     if (p[0] === 'planx') { RN.plan = false; renderRun(); return; }
     if (p[0] === 'go') { var j = +p[1]; RN.plan = false; RN.i = j; RN.phase = 'ex'; if (!DATA[RN.L].circuit) RN.set = firstOpenSet(j); renderRun(); try { rnEl.scrollTop = 0; } catch (e) {} return; }
   });
+})();
+/* ===== Garde-fous : poids, stockage, historique ===== */
+function bmiNow() { var p = prof(), w = lastBody('poids') || p.poids, h = (p.taille || 170) / 100; return w / (h * h); }
+function fr1s(v) { return String(Math.round(v * 10) / 10).replace('.', ','); }
+function lossRate() { var B = (ST.body || []).filter(function (x) { return x.poids && x.ts; }).sort(function (a, b) { return a.ts - b.ts; }); if (B.length < 2) return 0;
+  var last = B[B.length - 1], first = null; for (var i = B.length - 2; i >= 0; i--) { var dd = (last.ts - B[i].ts) / 864e5; if (dd > 28) break; if (dd >= 10) first = B[i]; }
+  if (!first) return 0; return (first.poids - last.poids) / ((last.ts - first.ts) / (7 * 864e5)); }
+function safetyAlerts() { var out = [], b = bmiNow(), w = lastBody('poids') || prof().poids, r = lossRate();
+  if (b < 18.5) out.push({ t: 'IMC ' + fr1s(b) + ' : sous la zone de santé', s: 'La zone de santé va de 18,5 à 25. Ne cherche pas à perdre du poids : l\'appli ne retire plus de calories à ton objectif. Si tu as maigri sans le vouloir, ou si ton rapport à l\'alimentation te préoccupe, parles-en à ton médecin.' });
+  else if (b < 20 && hasObj('seche')) out.push({ t: 'Perdre du gras : déconseillé avec un IMC de ' + fr1s(b), s: 'À ce poids, une perte n\'est pas recommandée. L\'appli ne retire plus de calories à ton objectif. « Être en forme » ou « Prendre du muscle » sont mieux adaptés.' });
+  if (r > Math.max(0.5, 0.01 * w)) out.push({ t: 'Tu perds trop vite : ' + fr1s(r) + ' kg par semaine', s: 'Au-delà de 1 % du poids par semaine, tu perds du muscle. Mange un peu plus, surtout des protéines, et parles-en à un médecin si ce n\'est pas voulu.' });
+  return out; }
+function safetyCard() { var A = safetyAlerts(); if (!A.length) return ''; return A.map(function (a) { return '<div class="card warn" style="margin:12px 0" role="alert"><div class="h3">' + esc(a.t) + '</div><p style="margin:6px 0 0">' + esc(a.s) + '</p></div>'; }).join(''); }
+(function () {
+  var _od = objDelta; objDelta = function () { if (bmiNow() < 20) return hasObj('muscle') && !hasObj('seche') ? 200 : 0; return _od(); };
+  var _t = targets; targets = function (f) { var t = _t(f); if (t && t.adj && t.adj.delta < 0 && bmiNow() < 20) { t.k -= t.adj.delta; t.adj = Object.assign({}, t.adj, { delta: 0 }); } return t; };
+  var _bv = bilanVerdict; bilanVerdict = function () { var m = _bv(); if (bmiNow() < 20) m = m.filter(function (x) { return !/de moins/.test(x); }); safetyAlerts().forEach(function (a) { m.push(a.t + '. ' + a.s); }); return m; };
+  var _h = home; home = function () { var h = _h(), c = safetyCard(); if (!c) return h; var k = tsec('MON ACTIVITÉ'), i = h.indexOf(k); return i > -1 ? h.slice(0, i) + c + h.slice(i) : c + h; };
+  var _j = jour; jour = function () { var h = _j(), c = safetyCard(); if (!c) return h; var i = h.indexOf('<div class="hsec">'); return i > -1 ? h.slice(0, i) + '<div class="hsec">' + c + '</div>' + h.slice(i) : c + h; };
+  /* stockage : un repas n'est plus enregistré en double (items + cart) */
+  window.stJSON = function (o) { return JSON.stringify(o, function (k, v) { if (k === 'cart' && this && this.items && this.items === v) return undefined; return v; }); };
+  window.relinkFood = function (o) { try { var F = o && o.food; if (!F) return o; Object.keys(F).forEach(function (d) { var l = F[d] && F[d].log; if (Array.isArray(l)) l.forEach(function (e) { if (e && e.items && !e.cart) e.cart = e.items; }); }); } catch (e) {} return o; };
+  encObj = function (obj, key) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(obj === ST ? stJSON(obj) : JSON.stringify(obj))).then(function (ct) { return { iv: b64(iv), ct: b64(ct) }; }); };
+  var _dec = decObj; decObj = function (box, key) { return _dec(box, key).then(function (o) { return relinkFood(o); }); };
+  var _r = route, RLST = null; route = function () { if (RLST !== ST) { RLST = ST; relinkFood(ST); } _r(); };
 })();
 
 route();
