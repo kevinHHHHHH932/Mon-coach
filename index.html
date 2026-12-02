@@ -562,6 +562,7 @@ body.th3 #app, body.th3 .wrap { background: var(--p); }
 .th3[data-pal="multi"] .t3q button:nth-child(1) { background: #FFE3D3; }
 .th3[data-pal="multi"] .t3q button:nth-child(2) { background: #D5F5E8; }
 .th3[data-pal="multi"] .t3q button:nth-child(3) { background: #E6DFFF; }
+.pgrow .tt small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; display: block !important; -webkit-line-clamp: unset !important; line-height: 1.35; }
 .wsolo button { aspect-ratio: auto !important; min-height: 96px; }
 .swthumb svg { width: 100% !important; height: auto !important; display: block; }
 #printzone { display: none; }
@@ -1886,7 +1887,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-1835';
+var APPVER = '2026.12.02-1903';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -2698,14 +2699,16 @@ PDFDoc.prototype.need = function (h) { if (this.y - h < this.M + 20) { this.newP
 PDFDoc.prototype.rect = function (x, y, w, h, col, stroke) { this.cur.push((col ? hex2rgb(col) + ' rg ' : '') + (stroke ? hex2rgb(stroke) + ' RG 1.5 w ' : '') + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + w.toFixed(1) + ' ' + h.toFixed(1) + ' re ' + (col && stroke ? 'B' : col ? 'f' : 'S')); };
 PDFDoc.prototype.text = function (x, y, t, sz, bold, col) { this.cur.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + sz + ' Tf ' + hex2rgb(col || '#111111') + ' rg ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Td (' + pdfStr(t) + ') Tj ET'); };
 PDFDoc.prototype.para = function (x, t, sz, maxw, bold, col, lh) { var self = this, ls = pdfWrap(t, sz, maxw, bold); lh = lh || sz * 1.3; ls.forEach(function (l) { self.need(lh); self.y -= lh; self.text(x, self.y, l, sz, bold, col); }); };
+PDFDoc.prototype.image = function (x, y, w, h, key) { if (!this.imgs) this.imgs = {}; if (!(key in this.imgs)) { this.imgN = (this.imgN || 0) + 1; this.imgs[key] = this.imgN - 1; } this.cur.push('q ' + w.toFixed(1) + ' 0 0 ' + h.toFixed(1) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' cm /Im' + this.imgs[key] + ' Do Q'); (this.pageImgs = this.pageImgs || []); (this.pageImgs[this.pages.length - 1] = this.pageImgs[this.pages.length - 1] || {})['Im' + this.imgs[key]] = this.imgs[key]; };
 PDFDoc.prototype.output = function () { var objs = [], self = this;
   objs.push('<< /Type /Catalog /Pages 2 0 R >>'); objs.push(null);
   objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  var imgObj = {}; Object.keys(this.imgs || {}).sort(function (p, q) { return self.imgs[p] - self.imgs[q]; }).forEach(function (k) { var im = window.PDFIMG[k]; objs.push('<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.data.length + ' >>\nstream\n' + im.data + '\nendstream'); imgObj[self.imgs[k]] = objs.length; });
   var kids = [];
   this.pages.forEach(function (ops, i) { var foot = 'BT /F1 8 Tf 0.45 0.45 0.45 rg ' + self.M + ' 22 Td (' + pdfStr('Page ' + (i + 1) + ' / ' + self.pages.length) + ') Tj ET'; var s = ops.concat([foot]).join('\n');
     objs.push('<< /Length ' + s.length + ' >>\nstream\n' + s + '\nendstream'); var cid = objs.length;
-    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + self.W + ' ' + self.H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>'); kids.push(objs.length + ' 0 R'); });
+    objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + self.W + ' ' + self.H + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ' + Object.keys((self.pageImgs || [])[i] || {}).map(function (n) { return '/' + n + ' ' + imgObj[self.pageImgs[i][n]] + ' 0 R'; }).join(' ') + ' >> >> /Contents ' + cid + ' 0 R >>'); kids.push(objs.length + ' 0 R'); });
   objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
   var out = '%PDF-1.4\n', offs = []; objs.forEach(function (o, i) { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
   var xr = out.length; out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(function (o) { return ('0000000000' + o).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
@@ -2720,19 +2723,26 @@ function programPDF(i) { var P = coachList()[i], CI = ST.coachInfo || {}, d = ne
   if (P.notes) { d.need(40); d.y -= 6; d.text(M, d.y, 'CONSIGNES', 9, true, '#6B7280'); String(P.notes).split('\n').forEach(function (ln) { d.para(M, ln, 10.5, W); }); d.y -= 8; }
   P.sessions.forEach(function (s, j) { d.need(80); d.y -= 14; d.rect(M, d.y - 26, W, 30, s.color || '#FF7A1A'); d.text(M + 10, d.y - 16, (j + 1) + '. ' + String(s.name || 'Séance').toUpperCase(), 13, true); var dt = daysTxt(s); if (dt) d.text(M + W - 10 - pdfW(dt, 9), d.y - 16, dt, 9, false); d.y -= 32;
     d.text(M, d.y - 12, 'EXERCICE', 8, true, '#6B7280'); d.text(M + W - 170, d.y - 12, 'SÉRIES', 8, true, '#6B7280'); d.text(M + W - 115, d.y - 12, 'REPS / DURÉE', 8, true, '#6B7280'); d.text(M + W - 40, d.y - 12, 'REPOS', 8, true, '#6B7280'); d.y -= 16;
-    s.ex.forEach(function (e, k) { var x = LIBI[e.lib]; if (!x) return; var hold = x.p.t === 'hold', sub = pdfWrap(x.memo + ' · ' + x.gear, 8.5, W - 190); d.need(18 + sub.length * 11);
-      d.rect(M, d.y - 2, W, 0.6, '#E5E7EB'); d.y -= 14; d.text(M, d.y, (k + 1) + '. ' + x.name, 10.5, true); d.text(M + W - 160, d.y, String(e.s), 10.5, true); d.text(M + W - 105, d.y, e.r + (hold ? ' s' : ''), 10.5, true); d.text(M + W - 40, d.y, e.rest >= 120 ? Math.round(e.rest / 60) + ' min' : e.rest + ' s', 10, false);
-      sub.forEach(function (l) { d.y -= 11; d.text(M + 12, d.y, l, 8.5, false, '#4B5563'); }); d.y -= 4; }); });
+    s.ex.forEach(function (e, k) { var x = LIBI[e.lib]; if (!x) return; var hold = x.p.t === 'hold', im = window.PDFIMG && window.PDFIMG[e.lib], tw = W - (im ? 112 : 0) - 175, sub = pdfWrap(x.memo + ' · ' + x.gear, 8.5, tw), tip = x.tip ? pdfWrap('Conseil : ' + x.tip, 8.5, tw).slice(0, 2) : [], nm = pdfWrap((k + 1) + '. ' + x.name, 10.5, tw, true).slice(0, 2), th = nm.length * 13 + (sub.length + tip.length) * 11 + 8, rh = Math.max(th, im ? 66 : 0);
+      d.need(rh + 8); var top = d.y; d.rect(M, top - 1, W, 0.6, '#E5E7EB'); if (im) d.image(M, top - 63, 100, 100 * im.h / im.w, e.lib);
+      var tx = M + (im ? 112 : 0), ty = top - 14; nm.forEach(function (l) { d.text(tx, ty, l, 10.5, true); ty -= 13; }); sub.forEach(function (l) { d.text(tx, ty, l, 8.5, false, '#4B5563'); ty -= 11; }); tip.forEach(function (l) { d.text(tx, ty, l, 8.5, false, '#92400E'); ty -= 11; });
+      d.text(M + W - 160, top - 14, String(e.s), 10.5, true); d.text(M + W - 105, top - 14, e.r + (hold ? ' s' : ''), 10.5, true); d.text(M + W - 40, top - 14, e.rest >= 120 ? Math.round(e.rest / 60) + ' min' : e.rest + ' s', 10, false); d.y -= rh + 6; }); });
   if (P.nut) { d.newPage(); d.rect(M, d.y - 26, W, 30, '#FACC15'); d.text(M + 10, d.y - 16, 'CONSEILS NUTRITION', 13, true); d.y -= 40;
     [['L\'assiette 2-2-1-1', '2 paumes de protéines, 2 poings de légumes, 1 poing de féculents (2 les jours de séance), 1 pouce de matières grasses.'], ['Protéines à chaque repas', 'Viande, poisson, œufs, skyr, fromage blanc, tofu, légumineuses. Repère : 1,6 à 2 g par kg de poids de corps et par jour.'], ['Eau', 'Environ 1,5 à 2 litres de boissons par jour, un peu plus les jours de séance et quand il fait chaud.'], ['Perte de gras', 'Léger déficit : − 300 à − 500 kcal par jour. Vise 0,5 % du poids par semaine, pas plus.'], ['Sommeil', '7 à 9 h : c\'est là que le muscle se reconstruit et que la faim se régule.'], ['Grignotage', 'Collation protéinée (skyr, œufs durs, jambon, fruit) plutôt que biscuits ou barres.']]
       .forEach(function (n) { d.need(40); d.y -= 6; d.para(M, n[0], 11.5, W, true); d.para(M, n[1], 10, W, false, '#374151'); d.y -= 4; }); }
   d.need(30); d.y -= 18; d.para(M, 'Programme créé avec Mon Coach · ' + new Date().toLocaleDateString('fr-FR') + ' · Conseils généraux, ne remplacent pas un avis médical.', 8, W, false, '#6B7280');
   return d.output(); }
 function sharePDF(blob, name) { var file = null; try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { return navigator.share({ files: [file], title: name }).catch(function () {}); }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { return navigator.share({ files: [file], title: name }).catch(function (er) { if (er && er.name === 'AbortError') return; var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000); }); }
   var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 4000); return Promise.resolve(); }
+window.PDFIMG = window.PDFIMG || {};
+function pdfLoadImg(lib) { return new Promise(function (res) { if (window.PDFIMG[lib]) return res(); var x = LIBI[lib]; if (!x || !x.svgs || !x.svgs[0]) return res();
+  var svg = x.svgs[0].replace(/ width="\d+" height="\d+"/, ' width="720" height="435"'); if (svg.indexOf('xmlns') < 0) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  var img = new Image(); img.onload = function () { try { var c = document.createElement('canvas'); c.width = 720; c.height = 435; var g = c.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 720, 435); g.drawImage(img, 0, 0, 720, 435); var b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1], bin = atob(b64); window.PDFIMG[lib] = { data: bin, w: 720, h: 435 }; } catch (e) {} res(); }; img.onerror = function () { res(); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
 function printProgram(i) { var P = coachList()[i]; if (!P) return; if (!P.sessions.length) { toast('Ajoute au moins une séance avant d\'exporter.', '#FDE68A'); return; }
-  var blob = programPDF(i), name = 'Programme ' + String(P.client || P.name || 'Mon Coach').replace(/[^\wÀ-ÿ -]/g, '').trim() + '.pdf'; window.__lastPDF = blob; toast('PDF prêt : choisis où l\'envoyer'); sharePDF(blob, name); }
+  toast('Création du PDF avec les dessins…'); var libs = {}; P.sessions.forEach(function (z) { z.ex.forEach(function (e) { libs[e.lib] = 1; }); });
+  Promise.all(Object.keys(libs).map(pdfLoadImg)).then(function () { var blob = programPDF(i), name = 'Programme ' + String(P.client || P.name || 'Mon Coach').replace(/[^\wÀ-ÿ -]/g, '').trim() + '.pdf'; window.__lastPDF = blob; toast('PDF prêt : choisis où l\'envoyer'); sharePDF(blob, name); });
+}
 
 /* ================= SUIVI : mensurations hebdo, IMC, graphiques, séances ================= */
 var MES = [['poids', 'Poids', 'kg', 'Le matin, à jeun, après être allé aux toilettes.', 30, 250],
@@ -3008,7 +3018,7 @@ DOU_AVOID.poignet = (DOU_AVOID.poignet || []).concat(['pg', 'pi', 'pp', 'ppp', '
   add({ id: 'equ', name: 'ÉQUILIBRE SUR UN PIED', grp: 'gainage', lvl: 1, where: 'hg', gear: 'Un mur à portée de main', muscles: 'Chevilles, hanches, équilibre', memo: 'Une main près du mur, regard fixe', tip: 'Tiens sur un pied, puis l\'autre. Quand c\'est facile : yeux fermés quelques secondes. C\'est le meilleur exercice contre les chutes.', err: 'Se tenir au mur en permanence.', rest: '30 s', sec: 30, p: { t: 'hold', s: 3, v: 20, step: 5, max: 60 } }, LIBI.pl);
   add({ id: 'asd', name: 'ASSIS-DEBOUT', grp: 'quads', lvl: 1, where: 'hg', gear: '1 chaise', muscles: 'Cuisses, fessiers, puissance', memo: 'Monte vite, redescends en 3 secondes', tip: 'Bras croisés si possible. Monter vite entretient la puissance, si utile au quotidien.', err: 'Se laisser tomber sur la chaise.', rest: '60 s', sec: 60, p: { t: 'reps', s: 3, r: 8, rmax: 15, smax: 3 } }, LIBI.sqc || LIBI.sq); })();
 (function () { var a0 = avoidedByUser; avoidedByUser = function (name) { if (prof().age >= 65 && /NORDIC|SAUT|EXPLOSIVE|CLAQUÉE|PISTOL|L-SIT|SÉRIE MAX|MUSCLE-UP/.test(String(name).toUpperCase())) return true; return a0(name); }; })();
-(function () { var ape = applyProgExtras; applyProgExtras = function () { ape(); if (!(prof().age >= 65)) return; ORDER.forEach(function (L) { var S = DATA[L]; if (!S || S.custom || !S.ex) return; ['equ', 'asd'].forEach(function (id) { var x = LIBI[id]; if (!x || S.ex.some(function (z) { return z.home.name === x.name; })) return; var o = { home: libEx(x), gym: libEx(x) }; S.ex.push(o); }); }); sessionTimes(); }; })();
+(function () { var ape = applyProgExtras; applyProgExtras = function () { ape(); if (!(prof().age >= 65)) return; ORDER.forEach(function (L) { var S = DATA[L]; if (!S || S.custom || !S.ex) return; ['equ', 'asd'].forEach(function (id) { var x = LIBI[id]; if (!x || S.ex.some(function (z) { return z.home.name === x.name; }) || !equipOK(x.gear, 'home', x.name)) return; var o = { home: libEx(x), gym: libEx(x) }; S.ex.push(o); }); }); sessionTimes(); }; })();
 /* E8 : en cas de doublon, d'abord le groupe voisin (pompes → prise serrée), pas une variante plus facile du même exercice */
 /* ================= CAMPAGNE 2 : correctifs du panel nutrition ================= */
 /* E1 : « 150 g de riz » = 150 grammes, pas 150 portions */
@@ -3792,6 +3802,69 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
     return h.slice(0, j) + trow({ icon: 'steps', col: '#BBF7D0', t: 'Pas', s: fmtK(st) + ' / ' + fmtK(g) + ' · touche pour saisir (n\'importe quel jour)', done: st >= g, bar: st / g * 100, attr: 'data-ac="steps"', right: '<span class="tgo ghost">✎</span>' }) + h.slice(j);
   };
 })();
+/* ---------- Progression par exercice : records, 1RM estimé, courbe ---------- */
+function progSeries() {
+  var S = {};
+  (ST.log || []).forEach(function (x) {
+    if (x.v !== 5 || !x.ex || !x.ex.length || !DATA[x.L]) return;
+    x.ex.forEach(function (e, i) {
+      var ex = DATA[x.L].ex[i], nm = ex && ex[x.m] && ex[x.m].name; if (!nm || !(e.n > 0 || e.r)) return;
+      var p = String(e.p || ''), v = null, u = 'reps', m;
+      var mx = (e.mx || []).map(parseFloat).filter(function (z) { return z > 0; });
+      if ((m = p.match(/(\d+)×(\d+)\s*s\b/))) { v = +m[2]; u = 's'; }
+      else if ((m = p.match(/(\d+)×(\d+)(?:\s*·\s*([\d.,]+)\s*kg)?/))) { if (m[3]) { v = +(parseFloat(m[3].replace(',', '.')) * (1 + (+m[2]) / 30)).toFixed(1); u = 'kg'; } else { v = +m[2]; u = 'reps'; } }
+      if (mx.length) { var b = Math.max.apply(null, mx); if (v == null || /MAX/.test(p)) { v = b; u = /s$/.test(p) ? 's' : 'reps'; } }
+      if (v == null) return;
+      (S[nm] = S[nm] || { u: u, pts: [] }).pts.push({ t: x.ts || 0, v: v });
+    });
+  });
+  return S;
+}
+function progSpark(pts) {
+  var W = 120, H = 40, vs = pts.map(function (p) { return p.v; }), mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = mx - mn || 1;
+  var xy = pts.map(function (p, i) { return [pts.length > 1 ? 4 + i * (W - 8) / (pts.length - 1) : W / 2, H - 5 - (p.v - mn) / r * (H - 10)]; });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="120" height="40" aria-hidden="true"><polyline fill="none" stroke="var(--i,#111)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + xy.map(function (a) { return a[0].toFixed(1) + ',' + a[1].toFixed(1); }).join(' ') + '"/>' + (xy.length ? '<circle cx="' + xy[xy.length - 1][0].toFixed(1) + '" cy="' + xy[xy.length - 1][1].toFixed(1) + '" r="4" fill="#FF7A1A" stroke="#111" stroke-width="1.5"/>' : '') + '</svg>';
+}
+function progres() {
+  var S = progSeries(), names = Object.keys(S).sort(function (a, b) { return S[b].pts.length - S[a].pts.length; });
+  var h = heroX(backBar('suivi', 'Mon suivi') + 'MES EXERCICES', 'MA', 'PROGRESSION', names.length ? names.length + ' exercice' + (names.length > 1 ? 's' : '') + ' suivi' + (names.length > 1 ? 's' : '') : 'Fais quelques séances pour voir tes courbes', '');
+  if (!names.length) return h + '<div class="hsec"><div class="note">Dès ta première séance validée, chaque exercice apparaît ici avec son record et sa courbe.</div></div>';
+  h += '<div class="hsec"><div class="tlist">' + names.map(function (nm) {
+    var s = S[nm], p = s.pts, last = p[p.length - 1].v, first = p[0].v, best = Math.max.apply(null, p.map(function (z) { return z.v; })), d = +(last - first).toFixed(1), unit = s.u === 'kg' ? ' kg (1RM est.)' : s.u === 's' ? ' s' : ' reps';
+    var tag = p.length > 1 && last >= best ? '<span style="background:#FACC15;border:2px solid #111;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:6px;color:#111">RECORD</span>' : '';
+    return '<div class="trow pgrow" style="cursor:default"><div class="tt" style="flex:1;min-width:0"><b>' + esc(nm) + tag + '</b><small>Dernière : ' + String(last).replace('.', ',') + unit + ' · meilleure : ' + String(best).replace('.', ',') + (p.length > 1 ? ' · ' + (d > 0 ? '+' : d < 0 ? '−' : '') + String(Math.abs(d)).replace('.', ',') + ' depuis le début' : '') + ' · ' + p.length + ' séance' + (p.length > 1 ? 's' : '') + '</small></div>' + progSpark(p) + '</div>'; }).join('') + '</div>'
+    + '<div class="note" style="margin:8px 4px 0">Reps = meilleure série · kg = 1RM estimé (formule d\'Epley, charge × (1 + reps ÷ 30)). Les anciennes séances très lointaines ont perdu leur détail par exercice pour économiser de la place.</div></div>';
+  return h;
+}
+(function () {
+  var _r = route; route = function () { var r = (location.hash || '').replace('#', ''); if (r === 'progres') { app.innerHTML = progres(); renderNav('profil'); window.scrollTo(0, 0); return; } _r(); };
+  var _s = suivi; suivi = function () { var h = _s(), k = '<div class="sec" style="padding-top:4px"><div class="t d">MES MENSURATIONS'; var i = h.indexOf(k); if (i < 0) return h;
+    return h.slice(0, i) + '<div class="hsec"><div class="tlist">' + trow({ icon: 'chart', col: '#FDBA74', t: 'Ma progression par exercice', s: 'Records, 1RM estimé, courbes', attr: 'data-go="progres"', right: GO }) + '</div></div>' + h.slice(i); };
+})();
+/* ---------- Objectif calorique calé sur la TENDANCE de poids réelle (comme MacroFactor, en version simple) ---------- */
+function weightTrend(sinceTs) {
+  var B = (ST.body || []).filter(function (x) { return x.poids && x.ts; }).sort(function (a, b) { return a.ts - b.ts; });
+  if (!B.length) return null; var last = B[B.length - 1].ts, start = Math.max(sinceTs || 0, last - 42 * 864e5);
+  var P = B.filter(function (x) { return x.ts >= start; }); if (P.length < 3) return { n: P.length, ok: false };
+  var span = (P[P.length - 1].ts - P[0].ts) / 864e5; if (span < 14) return { n: P.length, ok: false, span: span };
+  var n = P.length, mx = 0, my = 0; P.forEach(function (x) { mx += (x.ts - P[0].ts) / 864e5; my += x.poids; }); mx /= n; my /= n;
+  var sxy = 0, sxx = 0; P.forEach(function (x) { var dx = (x.ts - P[0].ts) / 864e5 - mx; sxy += dx * (x.poids - my); sxx += dx * dx; });
+  var kgWeek = sxx ? sxy / sxx * 7 : 0, wt = P[P.length - 1].poids;
+  return { ok: true, n: n, span: span, kgWeek: kgWeek, pct: kgWeek / wt * 100, weight: wt };
+}
+function trendTargetPct() { return hasObj('seche') ? -0.5 : hasObj('muscle') ? 0.25 : 0; }
+(function () {
+  var a0 = adjust; adjust = function () {
+    var r = a0(); if (!ST.adapt || typeof ST.adapt !== 'object') ST.adapt = {};
+    var A = ST.adapt, T = weightTrend(A.trTs || 0), now = Date.now(), tgt = trendTargetPct();
+    if (T && T.ok && now - (A.trTs || 0) >= 14 * 864e5) {
+      var gap = T.pct - tgt, kc = -gap / 100 * T.weight / 7 * 7700 * 0.5;       /* kg/sem → kcal/jour, amorti de moitié */
+      if (!hasObj('seche') && !hasObj('muscle') && Math.abs(T.pct) < 0.3) kc = 0;      /* maintien : on ne bouge que si dérive nette */
+      if (Math.abs(kc) >= 50) { kc = Math.max(-150, Math.min(150, Math.round(kc / 25) * 25)); A.trAdj = Math.max(-400, Math.min(400, (A.trAdj != null ? A.trAdj : (A.adjKcal || 0)) + kc)); A.trMsg = 'Ton poids évolue de ' + (T.pct > 0 ? '+' : T.pct < 0 ? '−' : '') + Math.abs(T.pct).toFixed(2).replace('.', ',') + ' % par semaine pour une cible de ' + (tgt > 0 ? '+' : tgt < 0 ? '−' : '') + Math.abs(tgt).toFixed(2).replace('.', ',') + ' % : objectif ' + (kc > 0 ? 'relevé' : 'baissé') + ' de ' + Math.abs(kc) + ' kcal.'; }
+      else { A.trAdj = A.trAdj != null ? A.trAdj : (A.adjKcal || 0); A.trMsg = 'Ton poids évolue de ' + (T.pct > 0 ? '+' : T.pct < 0 ? '−' : '') + Math.abs(T.pct).toFixed(2).replace('.', ',') + ' % par semaine : c\'est le bon rythme, on ne change rien.'; }
+      A.trTs = now; save(); }
+    if (A.trAdj != null) return { delta: A.trAdj, msg: A.trMsg || r.msg };
+    return r; }; })();
 
 route();
 inviteBoot();
