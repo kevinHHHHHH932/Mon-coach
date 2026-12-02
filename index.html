@@ -516,6 +516,8 @@ body.th3 #app, body.th3 .wrap { background: #F4F0E6; }
 .th3 .nav.dock button.on { background: #FACC15 !important; }
 .th3 .nav.dock button .dl { font-size: 9px; }
 .th3 .nav.dock button .dl { font-size: 8.5px; letter-spacing: -.01em; } .th3 .nav.dock { gap: 4px; padding-left: 6px !important; padding-right: 6px !important; }
+
+[data-ac="paste"], [data-ac="howto"] { display: none !important; }
 .wsolo button { aspect-ratio: auto !important; min-height: 96px; }
 .swthumb svg { width: 100% !important; height: auto !important; display: block; }
 #printzone { display: none; }
@@ -1840,7 +1842,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-1308';
+var APPVER = '2026.12.02-1320';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -3683,7 +3685,7 @@ function safetyCard() { var A = safetyAlerts(); if (!A.length) return ''; return
   var _r = route, RLST = null; route = function () { if (RLST !== ST) { RLST = ST; relinkFood(ST); } _r(); };
 })();
 /* ---------- Thème « Atelier » (jaune) : accueil en 3 blocs + anneaux, réversible ---------- */
-function th3Ring(frac, txt, lab, col) { var r = 26, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, frac || 0)); return '<div class="t3r"><svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E2D9C8" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><b>' + txt + '</b><small>' + lab + '</small></div>'; }
+function th3Ring(frac, txt, lab, col, attr) { var r = 26, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, frac || 0)); return '<div class="t3r"' + (attr ? ' ' + attr + ' role="button"' : '') + '><svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E2D9C8" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="' + col + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (c * p).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/></svg><b>' + txt + '</b><small>' + lab + '</small></div>'; }
 function th3Top() {
   var f = food(), T = targets(f), E = eaten(f), M = macroTargets(T), ss = suggestSession(), st = stepsOf(dkey()), g = stepGoal(), h = '';
   var title, sub, cta, attr;
@@ -3692,7 +3694,7 @@ function th3Top() {
   else { title = 'Séance ' + ss.L + ' · ' + esc(ss.s.word); sub = esc(ss.s.time).toLowerCase() + ' · ' + ss.s.ex.length + ' exercices'; cta = 'Commencer →'; attr = 'data-startrun="' + ss.L + '"'; }
   h += '<div class="hsec t3top"><div class="t3hero"><span class="t3k">Ta séance du jour</span><div class="t3t">' + title + '</div><div class="t3s">' + sub + '</div><button type="button" class="t3cta" ' + attr + '>' + cta + '</button></div>';
   h += '<div class="t3q"><button type="button" data-eat="1"><i>+</i>Repas</button><button type="button" data-go="activite"><i>+</i>Activité</button><button type="button" data-mesgo="1"><i>+</i>Poids</button></div>';
-  h += '<div class="t3rings">' + th3Ring(E.k / Math.max(1, M.k), E.k, 'kcal / ' + M.k, '#14181A') + th3Ring(st / g, st >= 1000 ? (st / 1000).toFixed(1).replace('.', ',') + 'k' : st, 'pas / ' + (g / 1000) + 'k', '#5E7D63') + th3Ring(E.p / Math.max(1, M.p), E.p, 'prot. / ' + M.p + ' g', '#B88A00') + '</div></div>';
+  h += '<div class="t3rings">' + th3Ring(E.k / Math.max(1, M.k), E.k, 'kcal / ' + M.k, '#14181A') + th3Ring(st / g, st >= 1000 ? (st / 1000).toFixed(1).replace('.', ',') + 'k' : st, 'pas / ' + (g / 1000) + 'k', '#5E7D63', 'data-ac="steps"') + th3Ring(E.p / Math.max(1, M.p), E.p, 'prot. / ' + M.p + ' g', '#B88A00') + '</div></div>';
   return h;
 }
 (function () {
@@ -3700,6 +3702,36 @@ function th3Top() {
     var h = _j(); if (ST.theme !== 'th3') return h;
     var i = h.indexOf('<div class="hsec">'); if (i < 0) return h;
     return h.slice(0, i) + th3Top() + h.slice(i);
+  };
+})();
+/* ---------- Saisie des pas pour n'importe quel jour (fiche : date + nombre de pas) ---------- */
+var STP = { el: null, iso: '' };
+function stepsSheet(iso) {
+  if (!STP.el) { var e = document.createElement('div'); e.className = 'player'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'Mes pas'); e.style.overflowY = 'auto'; document.body.appendChild(e); STP.el = e;
+    e.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-sk]'); if (!b) return; var k = b.dataset.sk;
+      if (k === 'close') { e.classList.remove('on'); document.body.style.overflow = ''; return; }
+      if (k === 'save') { var n = parseStepsTxt(document.getElementById('stpn').value); if (n == null || n > 100000) { toast('Entre un nombre de pas'); return; } setSteps(n, isoToKey(STP.iso)); e.classList.remove('on'); document.body.style.overflow = ''; toast('✓ ' + fmtK(n) + ' pas enregistrés'); route(); return; }
+      if (k.indexOf('d|') === 0) { var d = new Date(); d.setHours(12); d.setDate(d.getDate() - (+k.slice(2))); STP.iso = isoDay(d); stepsRender(); } });
+    e.addEventListener('change', function (ev) { if (ev.target.id === 'stpd' && ev.target.value) { STP.iso = ev.target.value; stepsRender(); } }); }
+  STP.iso = iso || isoDay(new Date()); STP.el.classList.add('on'); document.body.style.overflow = 'hidden'; stepsRender();
+  setTimeout(function () { var i = document.getElementById('stpn'); if (i) { i.focus(); i.select(); } }, 60);
+}
+function isoToKey(iso) { var d = new Date(iso + 'T12:00:00'); return dkey(d); }
+function stepsRender() {
+  var cur = stepsOf(isoToKey(STP.iso)), today = isoDay(new Date()), g = stepGoal();
+  STP.el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div class="nm d" style="text-align:left;margin:0;font-size:30px">MES PAS</div><button type="button" data-sk="close" style="border:2px solid #111;border-radius:99px;background:#fff;font-weight:800;padding:6px 12px;min-height:44px">✕ Fermer</button></div>'
+    + '<div class="side" style="text-align:left;margin-top:14px">QUEL JOUR ?</div><div class="tchips" style="margin:6px 0 0"><button type="button" data-sk="d|0" class="' + (STP.iso === today ? 'on' : '') + '">Aujourd\'hui</button><button type="button" data-sk="d|1" class="' + (STP.iso === isoDay(new Date(Date.now() - 864e5)) ? 'on' : '') + '">Hier</button><button type="button" data-sk="d|2" class="' + (STP.iso === isoDay(new Date(Date.now() - 2 * 864e5)) ? 'on' : '') + '">Avant-hier</button></div>'
+    + '<input id="stpd" type="date" value="' + STP.iso + '" max="' + today + '" style="width:100%;box-sizing:border-box;min-height:52px;border:3px solid #111;border-radius:12px;font:inherit;font-size:18px;font-weight:800;padding:4px 10px;margin-top:10px">'
+    + '<div class="side" style="text-align:left;margin-top:16px">COMBIEN DE PAS ?</div><input id="stpn" type="number" inputmode="numeric" min="0" max="100000" placeholder="ex : 8500" value="' + (cur || '') + '" style="width:100%;box-sizing:border-box;min-height:64px;border:3px solid #111;border-radius:14px;font:inherit;font-size:30px;font-weight:800;padding:4px 12px;margin-top:6px">'
+    + '<div class="note" style="margin:8px 2px 0">Objectif : ' + fmtK(g) + ' pas' + (cur ? ' · déjà saisi pour ce jour : ' + fmtK(cur) + ' (il sera remplacé)' : '') + '.</div>'
+    + '<button type="button" class="nubig" data-sk="save" style="margin-top:16px">Valider</button>';
+}
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-ac="steps"], [data-ac="steps"]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault(); stepsSheet(); }, true);
+(function () {
+  var _j = jour; jour = function () {
+    var h = _j(), i = h.indexOf('<b>Repas</b>'); if (i < 0) return h; var j = h.lastIndexOf('<div class="trow', i); if (j < 0) return h;
+    var st = stepsOf(dkey()), g = stepGoal();
+    return h.slice(0, j) + trow({ icon: 'steps', col: '#BBF7D0', t: 'Pas', s: fmtK(st) + ' / ' + fmtK(g) + ' · touche pour saisir (n\'importe quel jour)', done: st >= g, bar: st / g * 100, attr: 'data-ac="steps"', right: '<span class="tgo ghost">✎</span>' }) + h.slice(j);
   };
 })();
 
