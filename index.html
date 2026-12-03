@@ -307,6 +307,23 @@ body.night .nav.dock { background: #14141C; border-top-color: rgba(255,255,255,.
 .rcap { display: block; font-size: 10.5px; font-weight: 800; color: #4B5563; text-align: center; margin-top: -2px; letter-spacing: .04em; }
 .hupd2 { font-size: 12px; opacity: .75; } 
 body[data-tab="seances"] { --acc: #C2410C; }
+.nutabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.nutabs button { min-height: 44px; border: 3px solid #111; border-radius: 14px; background: #fff; color: #111; font: inherit; font-weight: 800; font-size: 13px; }
+.nutabs button.on { background: #111; color: #fff; }
+.habl { display: grid; gap: 8px; margin: 0 0 8px; }
+.habr { display: flex; gap: 8px; align-items: stretch; }
+.habb { flex: 1; min-width: 0; text-align: left; border: 3px solid #111; border-radius: 16px; background: #fff; color: #111; padding: 10px 12px; font: inherit; }
+.habb b { display: block; font-size: 15px; } .habb small { display: block; opacity: .7; font-size: 12px; line-height: 1.3; margin-top: 2px; }
+.habgo { flex: none; width: 66px; border: 3px solid #111; border-radius: 16px; background: #FACC15; color: #111; font: inherit; font-weight: 900; font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.habgo small { font-size: 10px; font-weight: 800; }
+.th3 .nutabs button, .th3 .habb { border: 2px solid var(--i); background: var(--c); color: var(--i); }
+.th3 .nutabs button.on { background: var(--a); color: var(--on); }
+.th3 .habgo { border: 2px solid var(--i); background: var(--a); color: var(--on); }
+.th4 .nutabs button, .th4 .habb { border: 1px solid var(--l); border-radius: 999px; box-shadow: none; }
+.th4 .habb { border-radius: 18px; box-shadow: var(--sh); }
+.th4 .habgo { border: 0; border-radius: 18px; }
+.th2 .nutabs button, .th2 .habb { background: #10151D; color: #E9EDF3; border-color: #2A3342; }
+.th2 .nutabs button.on, .th2 .habgo { background: #D4F53C; color: #0B0E13; }
 .hback { display: flex; border: 2px solid #111; border-radius: 99px; background: rgba(255,255,255,.7); color: #111; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0; padding: 4px 12px; min-height: 36px; align-items: center; margin: 0 0 8px; width: max-content; }
 .kgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .kbox { border: 3px solid #111; border-radius: 14px; background: #fff; padding: 8px 6px; text-align: center; box-shadow: 3px 3px 0 #111; min-width: 0; }
@@ -1945,7 +1962,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.02-2150';
+var APPVER = '2026.12.03-0713';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -3959,6 +3976,124 @@ function sessMod(L) { return (sessMods()[L]) || 0; }
   var f0 = finish; finish = function (L) { var m = sessMod(L), out = f0.apply(this, arguments); try { var last = ST.log[ST.log.length - 1]; if (last && last.L === L && m) { last.sm = m; save(); } SMC.k = ''; } catch (e) {} return out; };
   var r0 = route; route = function () { try { ORDER.forEach(function (L) { var S = DATA[L], B = (typeof BASE === 'object' && BASE[L]); if (!S || S.custom) return; if (S.__memo0 === undefined) S.__memo0 = S.memo || ''; var m = sessMod(L); S.memo = S.__memo0 + (m < 0 ? ' · allégée d\'1 série (ressentie trop dure)' : m > 0 ? ' · +1 série (ressentie trop facile)' : ''); }); } catch (e) {} r0(); };
 })();
+/* ---------- Repas habituels (par moment de la journée) + onglet Suggestions ---------- */
+var HSLOT = { pre: 'pdj', pdj: 'pdj', dej: 'dej', post: 'col', col: 'col', din: 'din', nuit: 'col' };
+function mealName(k) { return (MEALS.filter(function (m) { return m[0] === k; })[0] || ['', 'Repas'])[1]; }
+function habList() { nuSt(); return ST.favMeals.filter(function (m) { return m && m.items && m.items.length; }); }
+function habFor(meal) { return habList().filter(function (m) { return m.meal === meal || !m.meal; }).sort(function (a, b) { return (b.use || 0) - (a.use || 0); }); }
+function habTot(m) { return itemsTot(legacyItems(m.items)); }
+function habSum(m) { return m.items.map(function (x) { return x.n; }).join(' · '); }
+function autoHab(meal) {
+  nuSt(); var seen = {}, mine = habList().map(function (m) { return habSum(m).toLowerCase(); });
+  Object.keys(ST.food || {}).sort(function (a, b) { var A = a.split('-'), B = b.split('-'); return new Date(B[0], B[1] - 1, B[2]) - new Date(A[0], A[1] - 1, A[2]); }).slice(0, 45).forEach(function (k) {
+    ((ST.food[k] || {}).log || []).forEach(function (e) { var it = legacyItems(e.cart || e.items); if (e.meal !== meal || !it.length || it.length > 8) return; var key = it.map(function (x) { return x.n; }).join(' · '); if (!seen[key]) seen[key] = { n: key, meal: meal, items: JSON.parse(JSON.stringify(it)), c: 0 }; seen[key].c++; }); });
+  return Object.keys(seen).map(function (k) { return seen[k]; }).filter(function (x) { return x.c >= 2 && mine.indexOf(x.n.toLowerCase()) < 0; }).sort(function (a, b) { return b.c - a.c; }).slice(0, 3);
+}
+function hSave(m) { nuSt(); var i = ST.favMeals.findIndex(function (x) { return x.id === m.id; }); if (i > -1) ST.favMeals[i] = m; else ST.favMeals.unshift(m); ST.favMeals = ST.favMeals.slice(0, 40); save(); }
+function logItems(items, meal, h) {
+  var f = food(); if (!Array.isArray(f.log)) f.log = []; items = legacyItems(JSON.parse(JSON.stringify(items))); var T = itemsTot(items);
+  var e = { txt: items.map(function (x) { return x.n.toLowerCase(); }).join(', ').replace(/^./, function (c) { return c.toUpperCase(); }).slice(0, 140), items: items, meal: meal, k: T.k, p: T.p, g: T.c, l: T.l, h: h || hhmm(), src: 'base' };
+  e.cart = e.items; e.ts = Date.now(); e.id = 'e' + e.ts; f.log.push(e); f.log.sort(function (a, b) { return a.h < b.h ? -1 : 1; });
+  items.forEach(function (x) { if (x.f) ST.foodUse[x.f] = (ST.foodUse[x.f] || 0) + 1; }); save(); toast('✓ ' + mealName(meal) + ' : ' + T.k + ' kcal enregistrées'); return e;
+}
+function habRow(m, act) { var t = habTot(m); return '<div class="habr"><button type="button" class="habb" data-hab="' + act + '|' + m.id + '"><b>' + esc(m.n) + '</b><small>' + t.k + ' kcal · P ' + t.p + ' g · ' + esc(habSum(m).slice(0, 70)) + '</small></button></div>'; }
+/* ---- dans la fenêtre « J'ai mangé » ---- */
+(function () {
+  var _vm = viewMain; viewMain = function () {
+    var h = _vm(); if (!NU) return h;
+    if (NU.habit) { h = h.replace('J\'AI MANGÉ', NU.habit.id ? 'MODIFIER L\'HABITUEL' : 'NOUVEL HABITUEL · ' + mealName(NU.meal).toUpperCase()).replace(/AJOUTER À MA JOURNÉE ✓/, 'ENREGISTRER L\'HABITUEL ✓').replace('data-nu="save"', 'data-nu="habsave"').replace(/<div class="nurow2"><button type="button" data-nu="favmeal">[\s\S]*?<\/button>(<\/div>)/, '$1').replace(/<div class="nusec">(MES REPAS FAVORIS|REPRENDRE UN REPAS D)[\s\S]*?<\/div><div class="nuchips">[\s\S]*?<\/div>/g, ''); return h; }
+    h = h.replace(/<div class="nusec">MES REPAS FAVORIS[^<]*<\/div><div class="nuchips">[\s\S]*?<\/div>/, '').replace('☆ Garder comme repas favori', '★ Garder comme repas habituel');
+    if (NU.q) return h;
+    var hb = habFor(NU.meal), au = autoHab(NU.meal), empty = !NU.items.length, s = '<div class="nusec">MES HABITUELS · ' + mealName(NU.meal).toUpperCase() + '</div>';
+    if (hb.length) s += '<div class="habl">' + hb.map(function (m) { var t = habTot(m); return '<div class="habr"><button type="button" class="habb" data-hab="add|' + m.id + '"><b>' + esc(m.n) + '</b><small>' + t.k + ' kcal · P ' + t.p + ' g · ' + esc(habSum(m).slice(0, 60)) + '</small></button>' + (empty ? '<button type="button" class="habgo" data-hab="now|' + m.id + '" aria-label="Ajouter directement ' + esc(m.n) + '">＋<small>direct</small></button>' : '') + '</div>'; }).join('') + '</div>';
+    else s += '<div class="note" style="margin:4px 0 8px">Aucun habituel pour ce moment. Compose ton repas ci-dessous puis touche « Garder comme repas habituel », ou crée-le dans « Gérer ».</div>';
+    if (au.length) s += '<div class="nusec">SOUVENT MANGÉ À CE MOMENT</div><div class="habl">' + au.map(function (m, i) { return '<div class="habr"><button type="button" class="habb" data-hab="auto|' + i + '"><b>' + esc(m.n.slice(0, 60)) + '</b><small>' + m.c + ' fois ces 6 dernières semaines · ' + habTot(m).k + ' kcal</small></button><button type="button" class="habgo" data-hab="autokeep|' + i + '" aria-label="Garder comme habituel">★<small>garder</small></button></div>'; }).join('') + '</div>';
+    s += '<div class="nurow2" style="margin:6px 0 0"><button type="button" data-hab="manage">⚙ Gérer mes habituels</button></div>';
+    var k = h.indexOf('<div id="nures"></div>'); return k < 0 ? h : h.slice(0, k + 22) + s + h.slice(k + 22);
+  };
+  var _nc = nuClick; nuClick = function (ev) {
+    var b = ev.target.closest && ev.target.closest('button'); var q = b && b.dataset.nu;
+    if (NU && q === 'favmeal') { var dn = mealName(NU.meal) + ' habituel', nm = prompt('Nom de ce repas habituel (' + mealName(NU.meal) + ') ?', dn); if (!nm) return; hSave({ id: 'm' + Date.now(), n: nm.trim().slice(0, 40), meal: NU.meal, items: JSON.parse(JSON.stringify(NU.items)), use: 0 }); toast('★ « ' + nm.trim() + ' » gardé pour ' + mealName(NU.meal).toLowerCase()); nuRender(); return; }
+    if (NU && q === 'habsave') { if (!NU.items.length) { toast('Ajoute au moins un aliment'); return; } var H = NU.habit || {}, nm2 = prompt('Nom de cet habituel ?', H.n || mealName(NU.meal) + ' habituel'); if (!nm2) return; var old = habList().filter(function (x) { return x.id === H.id; })[0] || {}; hSave({ id: H.id || 'm' + Date.now(), n: nm2.trim().slice(0, 40), meal: NU.meal, items: JSON.parse(JSON.stringify(NU.items)), use: old.use || 0 }); toast('★ Habituel enregistré'); NU.habit = null; nuClose(); location.hash = 'habituels'; return; }
+    _nc.apply(this, arguments);
+  };
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button[data-hab]'); if (!b) return; var p = b.dataset.hab.split('|'), a = p[0], id = p[1], m = habList().filter(function (x) { return x.id === id; })[0];
+    if (a === 'tab') { location.hash = p[1]; return; }
+    if (a === 'manage') { if (NU) { NU.habit = null; nuClose(); } location.hash = 'habituels'; return; }
+    if (a === 'add' && NU && m) { NU.items = NU.items.concat(JSON.parse(JSON.stringify(legacyItems(m.items)))); m.use = (m.use || 0) + 1; save(); toast('✓ ' + m.n + ' ajouté'); nuRender(); return; }
+    if (a === 'now' && NU && m) { NU.items = JSON.parse(JSON.stringify(legacyItems(m.items))); m.use = (m.use || 0) + 1; nuSave(false); return; }
+    if (a === 'auto' && NU) { var A = autoHab(NU.meal)[+p[1]]; if (A) { NU.items = NU.items.concat(A.items); nuRender(); } return; }
+    if (a === 'autokeep' && NU) { var A2 = autoHab(NU.meal)[+p[1]]; if (A2) { hSave({ id: 'm' + Date.now(), n: A2.n.slice(0, 40), meal: A2.meal, items: A2.items, use: A2.c }); toast('★ Gardé comme habituel'); nuRender(); } return; }
+    if (a === 'new') { openEat(null, null, null, id); NU.habit = { id: null, n: '' }; NU.meal = id; nuRender(); return; }
+    if (a === 'edit' && m) { openEat(JSON.parse(JSON.stringify(legacyItems(m.items))), null, null, m.meal || 'pdj'); NU.habit = { id: m.id, n: m.n }; NU.meal = m.meal || 'pdj'; nuRender(); return; }
+    if (a === 'del' && m) { if (!confirm('Supprimer l\'habituel « ' + m.n + ' » ?')) return; ST.favMeals = ST.favMeals.filter(function (x) { return x.id !== id; }); save(); route(); return; }
+    if (a === 'mv' && m) { var ks = MEALS.map(function (z) { return z[0]; }); m.meal = ks[(ks.indexOf(m.meal || 'pdj') + 1) % ks.length]; save(); route(); return; }
+    if (a === 'autokeep2') { var A3 = autoHab(id)[+p[2]]; if (A3) { hSave({ id: 'm' + Date.now(), n: A3.n.slice(0, 40), meal: A3.meal, items: A3.items, use: A3.c }); toast('★ Gardé comme habituel'); route(); } return; }
+    if (a === 'log' && m) { logItems(m.items, p[2] || m.meal || 'pdj'); m.use = (m.use || 0) + 1; save(); route(); return; }
+    if (a === 'rec') { openEat(null, null, null, p[2]); openPick('r:' + id); return; }
+    if (a === 'food') { var F = fd(id); if (!F) return; var q = F.std || 100, mm = macQ(F, q); logItems([{ f: id, n: F.n, q: q, u: unitOf(F), lab: fmtQ(q, F), k: mm.k, p: mm.p, c: mm.c, l: mm.l, src: F.src || 'app' }], p[2] || 'col'); route(); return; }
+  });
+})();
+function nutTabs(cur) { return '<div class="hsec" style="padding-bottom:0"><div class="nutabs">' + [['repas', 'Aujourd\'hui'], ['sugg', 'Suggestions'], ['habituels', 'Habituels']].map(function (t) { return '<button type="button" data-hab="tab|' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div></div>'; }
+(function () {
+  var _r = repas; repas = function () { var h = _r(), i = h.indexOf('<div class="hsec">'); return i < 0 ? h : h.slice(0, i) + nutTabs('repas') + h.slice(i); };
+  var _rt = route; route = function () {
+    var r = (location.hash || '').replace('#', '');
+    if (r === 'habituels') { app.innerHTML = habPage(); renderNav('repas'); window.scrollTo(0, 0); return; }
+    if (r === 'sugg') { app.innerHTML = suggPage(); renderNav('repas'); window.scrollTo(0, 0); return; }
+    _rt();
+  };
+})();
+/* ---- page « Habituels » ---- */
+function habPage() {
+  var n = habList().length, h = heroX('MES REPAS EN 1 TOUCHE', 'MES', 'HABITUELS', n + ' repas habituel' + (n > 1 ? 's' : '') + ' · modifiables à tout moment', '') + nutTabs('habituels');
+  h += '<div class="hsec"><div class="note" style="margin:0 0 6px">Enregistre 1 ou 2 repas par moment de la journée. Dans « J\'ai mangé », ils apparaissent tout de suite : tu touches, c\'est ajouté. Touche un repas pour le modifier.</div></div>';
+  MEALS.forEach(function (mm) {
+    var L = habList().filter(function (x) { return (x.meal || 'pdj') === mm[0]; }), au = autoHab(mm[0]);
+    h += tsec(mm[1].toUpperCase()) + '<div class="hsec" style="padding-top:0"><div class="tlist">';
+    L.forEach(function (m) { var t = habTot(m); h += trow({ icon: 'food', col: SLOT_COL[mm[0]] || '#FDE68A', t: esc(m.n), s: t.k + ' kcal · P ' + t.p + ' g · ' + esc(habSum(m).slice(0, 60)), attr: 'data-hab="edit|' + m.id + '"', right: '<button type="button" data-hab="mv|' + m.id + '" class="tpm" aria-label="Changer de moment" title="Changer de moment">⇄</button><button type="button" data-hab="del|' + m.id + '" class="tpm" aria-label="Supprimer">✕</button>' }); });
+    au.forEach(function (m, i) { h += trow({ icon: 'food', col: '#E5E7EB', t: esc(m.n.slice(0, 50)), s: 'Détecté dans ton journal (' + m.c + ' fois) · touche ★ pour le garder', right: '<button type="button" data-hab="autokeep2|' + mm[0] + '|' + i + '" class="tpm dark" aria-label="Garder">★</button>' }); });
+    h += trow({ icon: 'food', col: '#fff', t: '+ Ajouter un habituel', s: mm[1], attr: 'data-hab="new|' + mm[0] + '"', right: '<span class="tgo">+</span>' }) + '</div></div>';
+  });
+  return h;
+}
+/* ---- page « Suggestions » ---- */
+function slotMin(s) { var m = /^(\d+)h(\d*)$/.exec(s[1] || ''); if (!m) return 720; var v = +m[1] * 60 + (+m[2] || 0); return v < 3 * 60 ? v + 1440 : v; }
+function slotDone(f, sid) { if (f.slots && f.slots[sid]) return true; var mk = HSLOT[sid]; return (sid === 'pdj' || sid === 'dej' || sid === 'din' || sid === 'col') && (f.log || []).some(function (e) { return e.meal === mk; }); }
+function ideaFit(sid, left, pleft, sd) {
+  var F = FOOD[sid]; if (!F) return []; return ideaOrder(sid, sd).map(function (i) { return { i: i, it: F.ideas[i] }; }).sort(function (a, b) { var A = left > 0 && a.it.k <= left + 120 ? 0 : 1, B = left > 0 && b.it.k <= left + 120 ? 0 : 1; return A - B || (pleft > 0 ? b.it.p - a.it.p : 0); });
+}
+function suggPage() {
+  var f = food(), T = targets(f), E = eaten(f), M = macroTargets(T), sl = slotList(f), left = Math.max(0, M.k - E.k), pleft = Math.max(0, M.p - E.p), now = new Date().getHours() * 60 + new Date().getMinutes();
+  var h = heroX('SUGGESTIONS · ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase(), 'QUOI', 'MANGER', 'Il te reste ' + left + ' kcal et ' + pleft + ' g de protéines', ringPct(E.k / Math.max(1, M.k), Math.round(E.k / Math.max(1, M.k) * 100) + '%', E.k > M.k * 1.1 ? '#EF4444' : null)) + nutTabs('sugg');
+  var todo = sl.filter(function (s) { return !slotDone(f, s[0]); }), nx = todo.filter(function (s) { return slotMin(s) >= now - 90; })[0] || todo[0];
+  if (!nx) { h += '<div class="hsec"><div class="tipc"><span class="d">JOURNÉE COMPLÈTE</span><p>Tous tes repas du jour sont notés. ' + (pleft > 15 ? 'Il te manque encore ' + pleft + ' g de protéines : un skyr ou 2 œufs durs feront l\'affaire.' : 'Bien joué : tu es dans tes objectifs.') + '</p></div></div>'; }
+  else {
+    var sid = nx[0], mk = HSLOT[sid] || 'col', per = Math.max(1, todo.length), budget = Math.round(left / per), hb = habFor(mk).slice(0, 2), ide = ideaFit(sid, budget, pleft / per, T.sd).slice(0, 3), rc = (ST.recipes || []).filter(function (r) { var t = itemsTot(r.ing), s = Math.max(1, +r.serv || 1); return t.k / s <= budget + 150; }).slice(0, 1);
+    h += tsec('MAINTENANT · ' + nx[1].replace('h', ' h ').trim().toUpperCase() + ' · ' + (FOOD[sid] ? FOOD[sid].n : mealName(mk).toUpperCase())) + '<div class="hsec" style="padding-top:0"><div class="note" style="margin:0 0 8px">' + esc(nx[2]) + ' · vise environ ' + budget + ' kcal et ' + Math.round(pleft / per) + ' g de protéines pour ce repas.</div><div class="tlist">';
+    hb.forEach(function (m) { var t = habTot(m); h += trow({ icon: 'food', col: '#FDE68A', t: '★ ' + esc(m.n), s: 'Ton habituel · ' + t.k + ' kcal · P ' + t.p + ' g', done: false, right: '<button type="button" data-hab="log|' + m.id + '|' + mk + '" class="tpm dark" aria-label="Je mange ' + esc(m.n) + '">✓</button>' }); });
+    ide.forEach(function (z) { h += trow({ icon: 'food', col: SLOT_COL[sid] || '#FDE68A', t: esc(z.it.t), s: z.it.p + ' g de protéines · ' + z.it.k + ' kcal' + (z.it.k <= budget + 120 ? ' · dans ton budget' : '') + ' · ' + esc((z.it.i || []).slice(0, 2).join(', ')), right: '<button type="button" data-quick="' + sid + '|' + z.i + '" class="tpm dark" aria-label="Je mange ' + esc(z.it.t) + '">✓</button>' }); });
+    rc.forEach(function (r) { var t = itemsTot(r.ing), s = Math.max(1, +r.serv || 1); h += trow({ icon: 'food', col: '#C4B5FD', t: 'Ma recette : ' + esc(r.n), s: Math.round(t.k / s) + ' kcal par portion · ' + Math.round(t.p / s) + ' g de protéines', right: '<button type="button" data-hab="rec|' + r.id + '|' + mk + '" class="tpm dark" aria-label="Ajouter">+</button>' }); });
+    h += '</div></div>';
+  }
+  /* combler les protéines */
+  if (pleft >= 15) {
+    var cands = Object.keys(FOODS).map(function (id) { var F = FOODS[id], q = F.std || 100, m = macQ(F, q); return { id: id, F: F, m: m, q: q }; }).filter(function (x) { return x.m.p >= 10 && x.m.k > 20 && x.m.k <= Math.max(160, Math.min(320, left)) && x.m.p * 4 / x.m.k >= 0.35 && foodOK({ t: x.F.n, i: [] }) && !/vin|bière|biere|alcool|whisky|gelée|madère|rhum|liqueur/i.test(x.F.n); }).sort(function (a, b) { return b.m.p * 4 / b.m.k - a.m.p * 4 / a.m.k; });
+    var hg = (ST.foodUse || {}), top = cands.sort(function (a, b) { return (hg[b.id] || 0) - (hg[a.id] || 0) || b.m.p - a.m.p; }).slice(0, 4);
+    if (top.length) { h += tsec('POUR COMBLER TES PROTÉINES (' + pleft + ' g)') + '<div class="hsec" style="padding-top:0"><div class="tlist">' + top.map(function (x) { return trow({ icon: 'dumb', col: '#FED7AA', t: esc(x.F.n), s: fmtQ(x.q, x.F) + ' · ' + x.m.p + ' g de protéines · ' + x.m.k + ' kcal', right: '<button type="button" data-hab="food|' + x.id + '|' + (nx ? HSLOT[nx[0]] || 'col' : 'col') + '" class="tpm dark" aria-label="Ajouter ' + esc(x.F.n) + '">+</button>' }); }).join('') + '</div></div>'; }
+  }
+  /* la journée : quoi et quand */
+  h += tsec('MA JOURNÉE · QUOI ET QUAND') + '<div class="hsec" style="padding-top:0"><div class="tlist">';
+  sl.forEach(function (s) {
+    var sid = s[0], done = slotDone(f, sid), mk = HSLOT[sid] || 'col', hb = habFor(mk)[0], it = FOOD[sid] ? ideaFit(sid, Math.round(left / Math.max(1, todo.length)), 0, T.sd)[0] : null, cur = f.slots && f.slots[sid], txt;
+    if (done) txt = cur && !cur.o && FOOD[sid] && FOOD[sid].ideas[cur.i] ? FOOD[sid].ideas[cur.i].t : cur && cur.o ? (cur.t || 'repas libre') : 'noté dans ton journal'; else txt = hb ? '★ ' + hb.n : it ? it.it.t : esc(s[2]);
+    h += trow({ icon: 'food', col: SLOT_COL[sid] || '#FDE68A', t: esc(s[1].replace('h', ' h ').trim()) + ' · ' + (FOOD[sid] ? FOOD[sid].n : mealName(mk)), s: (done ? '✓ ' : '') + esc(txt) + ' · ' + esc(s[2]), done: done, attr: 'data-slot="' + sid + '"', right: done ? GO : '<span class="tgo">+</span>' });
+  });
+  h += '</div></div>';
+  var tip = coach(f).filter(function (m) { return m[0] !== 'MAINTENANT'; })[0]; if (tip) h += '<div class="hsec"><div class="tipc"><span class="d">' + esc(tip[0]) + '</span><p>' + esc(tip[1]) + '</p></div></div>';
+  return h + '<div class="foot">Suggestions selon ce qu\'il te reste à manger, ton poste du jour et tes goûts. Estimations à ± 15 %.</div>';
+}
 
 route();
 inviteBoot();
