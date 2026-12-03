@@ -342,6 +342,14 @@ body[data-tab="seances"] { --acc: #C2410C; }
 .th3 .nuopt { border: 2px solid var(--i); background: var(--c); color: var(--i); }
 .th4 .nuopt { border: 1px solid var(--l); border-radius: 999px; }
 .th2 .nuopt { background: #10151D; color: #E9EDF3; border-color: #2A3342; }
+.nowc { border: 3px solid #111; border-radius: 22px; background: #FACC15; color: #111; padding: 14px 16px; display: grid; gap: 4px; box-shadow: 4px 4px 0 #111; }
+.nowc small { font-size: 11px; font-weight: 800; letter-spacing: .1em; opacity: .75; } .nowc b { font-size: 26px; line-height: 1.1; font-family: inherit; } .nowc span { font-size: 14px; font-weight: 600; }
+.nowr { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.nowb { flex: 1; min-width: 120px; min-height: 48px; border: 3px solid #111; border-radius: 14px; background: #111; color: #fff; font: inherit; font-weight: 800; }
+.nowb.ghost { background: transparent; color: #111; }
+.th3 .nowc { background: var(--a); color: var(--on); border: 2px solid var(--i); box-shadow: none; } .th3 .nowb { border: 2px solid var(--i); background: var(--i); color: var(--p); } .th3 .nowb.ghost { background: transparent; color: var(--i); }
+.th4 .nowc { border: 0; border-radius: 26px; box-shadow: var(--sh); } .th4 .nowb { border: 0; border-radius: 999px; }
+.th2 .nowc { background: #D4F53C; color: #0B0E13; border-color: #D4F53C; box-shadow: none; } .th2 .nowb { background: #0B0E13; color: #D4F53C; border-color: #0B0E13; }
 .hback { display: flex; border: 2px solid #111; border-radius: 99px; background: rgba(255,255,255,.7); color: #111; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0; padding: 4px 12px; min-height: 36px; align-items: center; margin: 0 0 8px; width: max-content; }
 .kgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .kbox { border: 3px solid #111; border-radius: 14px; background: #fff; padding: 8px 6px; text-align: center; box-shadow: 3px 3px 0 #111; min-width: 0; }
@@ -1980,7 +1988,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.03-0719';
+var APPVER = '2026.12.03-1316';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4209,6 +4217,168 @@ function bienetre() {
   return h + '<div class="foot">Des repères de détente, pas des soins. Insomnie persistante, angoisse ou malaise : parle-en à un professionnel de santé.</div>';
 }
 document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-wcat]'); if (!b) return; WCAT = b.dataset.wcat; route(); });
+/* ---------- Sauvegarde simplifiée : fichier (Partager / Fichiers), restauration depuis fichier, rappel toutes les 2 semaines ---------- */
+function bkAge() { var l = ST.lastBackup || 0; if (!l || ST.bkSnooze === 1 && l > Date.now() - 1000 * 60) return null; return Math.floor((Date.now() - l) / 864e5); }
+function bkLabel() { var l = ST.lastBackup || 0; if (!l) return 'Aucune sauvegarde faite pour l\'instant.'; var d = Math.floor((Date.now() - l) / 864e5); return 'Dernière sauvegarde : ' + (d <= 0 ? 'aujourd\'hui' : 'il y a ' + d + ' jour' + (d > 1 ? 's' : '')) + '.'; }
+function bkFile() {
+  return exportBackup().then(function (t) {
+    var d = new Date(), nm = 'MonCoach-sauvegarde-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.txt', f;
+    try { f = new File([t], nm, { type: 'text/plain' }); } catch (e) { f = null; }
+    function mark() { ST.lastBackup = Date.now(); ST.bkSnoozeTs = 0; save(); toast('✓ Sauvegarde enregistrée'); route(); }
+    if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: 'Sauvegarde Mon Coach' }).then(mark, function (e) { if (e && e.name === 'AbortError') return; throw e; });
+    var u = URL.createObjectURL(new Blob([t], { type: 'text/plain' })), a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); a.remove(); }, 1500); mark();
+  }).catch(function () { toast('Sauvegarde impossible : essaie « Copier »', '#FCA5A5'); });
+}
+(function () {
+  backupCard = function () {
+    var last = ST.lastBackup || 0, start = ST.start || Date.now(), now = Date.now();
+    if (now - start < 7 * 864e5 || now - last < 14 * 864e5 || now - (ST.bkSnoozeTs || 0) < 3 * 864e5) return '';
+    return '<div class="sec"><div class="card" style="margin:0;background:#FEF9C3"><div class="h3">SAUVEGARDE TA PROGRESSION</div><p style="margin:6px 0 0">Tout est dans ce téléphone. ' + bkLabel() + ' Enregistre-la dans Fichiers ou envoie-la-toi : si tu perds ton téléphone, tu ne perds rien.</p>'
+      + '<button type="button" data-bk2="file" style="width:100%;margin-top:10px;border:3px solid #111;border-radius:14px;background:#111;color:#fff;font-weight:800;padding:12px;min-height:52px">Enregistrer ma sauvegarde</button>'
+      + '<button type="button" data-bk2="later" style="display:block;margin:6px auto 0;border:0;background:none;font-weight:800;text-decoration:underline;min-height:44px">Plus tard (rappel dans 3 jours)</button></div></div>';
+  };
+  var _sb = secBlock; secBlock = function () {
+    var h = _sb();
+    h = h.replace('<button type="button" class="btn" data-sec="exp"', '<button type="button" class="btn dark" data-bk2="file" style="width:100%">Enregistrer ma sauvegarde (Fichiers, Messages…)</button><div class="note" style="margin:0">' + bkLabel() + '</div><button type="button" class="btn" data-sec="exp"');
+    h = h.replace('<button type="button" class="btn" data-sec="imp" style="width:100%">Restaurer une sauvegarde</button>', '<button type="button" class="btn" data-sec="imp" style="width:100%">Restaurer une sauvegarde (texte collé)</button><label class="btn" style="display:block;width:100%;text-align:center;box-sizing:border-box">Restaurer depuis un fichier<input id="bk-file" type="file" accept=".txt,text/plain" hidden></label>');
+    return h;
+  };
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-bk2]'); if (!b) return; if (b.dataset.bk2 === 'file') { bkFile(); return; } if (b.dataset.bk2 === 'later') { ST.bkSnoozeTs = Date.now(); save(); route(); } });
+  document.addEventListener('change', function (ev) {
+    var i = ev.target; if (!i || i.id !== 'bk-file' || !i.files || !i.files[0]) return; var r = new FileReader();
+    r.onload = function () { var imp = document.querySelector('button[data-sec="imp"]'); if (imp) imp.click(); setTimeout(function () { var ta = document.getElementById('sp-bk'); if (ta) { ta.value = String(r.result || ''); var pw = document.getElementById('sp-bpw'); if (pw) pw.focus(); } }, 50); };
+    r.readAsText(i.files[0]); i.value = '';
+  });
+})();
+/* ---------- Monter d'un cran : une variante plus difficile quand un exercice est au sommet et jugé facile ---------- */
+(function () {
+  var _ds = doSwap; doSwap = function (L, i, m, id) { if (!ST.swapTs) ST.swapTs = {}; ST.swapTs[L + '|' + i + '|' + m] = Date.now(); return _ds.apply(this, arguments); };
+})();
+function climbNext(L, i, m) {
+  var e = DATA[L].ex[i][m], g = slotGrp(e.name); if (!g) return null; var p = prof(), tl = Math.max(p.mTrac, p.mPomp) >= 3 ? 3 : (p.mTrac >= 2 || p.mPomp >= 2) ? 2 : 1, base = e.lib && LIBI[e.lib] ? LIBI[e.lib].lvl : tl;
+  var used = DATA[L].ex.map(function (z) { return String(z[m].name || '').toUpperCase(); });
+  var c = LIB.filter(function (y) { return y.grp === g && y.lvl === base + 1 && whOK(y, m) && !avoidFor(y.id).length && equipOK(y.gear, m, y.name) && !avoidedByUser(y.name) && used.indexOf(String(y.name).toUpperCase()) < 0; }); return c[0] || null;
+}
+function climbList() {
+  var m = getMode(), out = [], now = Date.now(); if (!ST.climbNo) ST.climbNo = {}; if (!ST.swapTs) ST.swapTs = {};
+  ORDER.forEach(function (L) {
+    var S = DATA[L]; if (!S || S.custom || !S.ex || !/^[A-Z]$/.test(L)) return; var sk;
+    S.ex.forEach(function (z, i) {
+      var e = z[m]; if (!e || e.prio || /^(max|maxhold|emom)$/.test(e.p.t)) return; sk = L + '|' + i + '|' + m; var k = key(L, i, m);
+      if (now - (ST.climbNo[sk] || 0) < 21 * 864e5 || now - (ST.swapTs[sk] || 0) < 14 * 864e5) return;
+      var pr = presc(e.p, k); if (!pr.top) return;
+      var ent = (ST.log || []).filter(function (x) { return x.v === 5 && x.L === L && x.m === m && x.ex && x.ex[i] && x.ts > (ST.swapTs[sk] || 0); }).slice(-2); if (ent.length < 2) return;
+      var rs = ent.map(function (x) { return x.ex[i].r; }); if (rs.indexOf('dur') > -1 || rs.indexOf('fac') < 0) return;
+      var nx = climbNext(L, i, m); if (nx) out.push({ L: L, i: i, m: m, sk: sk, from: e.name, to: nx });
+    });
+  });
+  return out.slice(0, 3);
+}
+(function () {
+  var _hm = home; home = function () {
+    var h = _hm(), c = climbList(); if (!c.length) return h;
+    var card = tsec('TU PEUX MONTER D\'UN CRAN') + '<div class="tlist">' + c.map(function (x) { return trow({ icon: 'dumb', col: '#BBF7D0', t: esc(x.from) + ' → ' + esc(x.to.name), s: 'Facile à la suite : prêt pour la variante suivante', right: '<button type="button" class="tpm dark" data-climb="go;' + x.sk.split('|').join(';') + ';' + x.to.id + '" aria-label="Passer à ' + esc(x.to.name) + '">Passer</button><button type="button" class="tpm" data-climb="no;' + x.sk.split('|').join(';') + '" aria-label="Pas maintenant">✕</button>' }); }).join('') + '</div>';
+    var mark = '<div class="tsec">MES SÉANCES</div>'; return h.indexOf(mark) > -1 ? h.replace(mark, card + mark) : h;
+  };
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button[data-climb]'); if (!b) return; ev.stopPropagation(); var p = b.dataset.climb.split(';'), a = p[0], q = [p[1], p[2], p[3]], sk = q.join('|');
+    if (a === 'no') { if (!ST.climbNo) ST.climbNo = {}; ST.climbNo[sk] = Date.now(); save(); route(); return; }
+    if (a === 'go') { var L = q[0], i = +q[1], m = q[2], id = p[4]; doSwap(L, i, m, id); toast('✓ Nouvel exercice : ' + (LIBI[id] ? LIBI[id].name : '')); route(); }
+  }, true);
+})();
+/* ---------- Écrans simplifiés : l'essentiel d'abord, le reste derrière de grandes lignes (Profil, Entraînement, Nutrition) ---------- */
+var SIM = { page: '', key: '' };
+function simKey(page) { if (SIM.page !== page) { SIM.page = page; SIM.key = ''; } return SIM.key; }
+function simDom(h) { var d = document.createElement('div'); d.innerHTML = h; return d; }
+function simRow(page, g) { return trow({ icon: g[3], col: g[4], t: g[1], s: g[2], attr: 'data-sim="' + page + '|' + g[0] + '"', right: GO }); }
+function simBack(label) { return '<div class="hsec" style="padding-bottom:0"><button type="button" class="hback" data-sim="|">‹ ' + label + '</button></div>'; }
+function simHead(el) { var t = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase(); return t; }
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-sim]'); if (!b) return; var p = b.dataset.sim.split('|'); if (p[0]) SIM.page = p[0]; SIM.key = p[1] || ''; route(); window.scrollTo(0, 0); });
+(function () {
+  /* ---- PROFIL ---- */
+  var PG = [['acc', 'Mon accueil', 'Choisir et ordonner mes blocs', 'home', '#BBF7D0', /^\u0000$/], ['moi', 'Mes infos', 'Nom, âge, taille, poids', 'user', '#FDE68A', /^MOI/], ['obj', 'Mon objectif', 'Perdre du gras, forme, muscle', 'chart', '#BBF7D0', /^MON OBJECTIF/], ['ent', 'Mon entraînement', 'Maison ou salle, jours, horaires', 'dumb', '#FED7AA', /^MON ENTRA/], ['pb', 'Pense-bêtes et compléments', 'Vitamines, créatine, médicaments', 'pill', '#E9D5FF', /^MES PENSE/], ['rap', 'Rappels dans mon calendrier', 'Séances, compléments, bilan', 'check', '#BAE6FD', /^MES RAPPELS/], ['calc', 'Ce que l\'appli calcule', 'Calories, protéines, questionnaire', 'ruler', '#FBCFE8', /^CE QUE JE CALCULE/], ['app', 'Apparence et couleurs', 'Thèmes, palettes, style doux', 'home', '#C4B5FD', /^APPARENCE/], ['sec', 'Sécurité et sauvegarde', 'Mot de passe, sauvegarde, données', 'moon', '#E5E7EB', /^S[ÉE]CURIT/]];
+  var _pf = profil; profil = function () {
+    var h = _pf(), key = simKey('profil'), d = simDom(h), kids = [].slice.call(d.children); if (kids.length < 6) return h;
+    var out = { main: [kids[0], kids[1]], foot: [] }, cur = null; PG.forEach(function (g) { out[g[0]] = []; });
+    kids.slice(2).forEach(function (e) {
+      if (/\bfoot\b/.test(e.className)) { out.foot.push(e); return; } var t = simHead(e), g = PG.filter(function (x) { return x[5].test(t); })[0]; if (g) cur = g[0];
+      if (!cur) { out.main.push(e); return; } if (t || e.children.length) out[cur].push(e); });
+    if (typeof accHtml === 'function') out.acc = [].slice.call(simDom(accHtml()).children);
+    var g = PG.filter(function (x) { return x[0] === key; })[0];
+    if (g) return out.main[0].outerHTML + simBack('Mon profil') + out[g[0]].map(function (e) { return e.outerHTML; }).join('');
+    return out.main.map(function (e) { return e.outerHTML; }).join('') + tsec('MES RÉGLAGES') + '<div class="hsec" style="padding-top:0"><div class="tlist">' + PG.filter(function (x) { return out[x[0]].length; }).map(function (x) { return simRow('profil', x); }).join('') + '</div></div>' + out.foot.map(function (e) { return e.outerHTML; }).join('');
+  };
+  /* ---- ENTRAÎNEMENT ---- */
+  var EG = [['act', 'Activité', 'Pas, cardio, course, cours', 'run', '#BBF7D0'], ['ou', 'Où je m\'entraîne', 'Poids du corps ou avec charges', 'home', '#FED7AA'], ['coach', 'Mon programme et séances perso', 'Construire, créer, modifier', 'dumb', '#FDE68A'], ['learn', 'Apprendre', 'Bibliothèque, objectifs, assiette', 'chat', '#C4B5FD']];
+  var _hm = home; home = function () {
+    var h = _hm(), key = simKey('seances'), d = simDom(h), kids = [].slice.call(d.children); if (kids.length < 2) return h;
+    var box = kids.filter(function (e) { return /\bhsec\b/.test(e.className) && e.querySelector('.tsec'); })[0]; if (!box) return h;
+    var ch = [].slice.call(box.children), out = { main: [] }, cur = 'main'; EG.forEach(function (g) { out[g[0]] = []; });
+    ch.forEach(function (e) { if (/\btsec\b/.test(e.className)) { var t = simHead(e); cur = /^MON ACTIVIT/.test(t) ? 'act' : /^O[ÙU] JE M/.test(t) ? 'ou' : /^MON COACH|^MES S[ÉE]ANCES PERSO/.test(t) ? 'coach' : /^APPRENDRE/.test(t) ? 'learn' : 'main'; } if (/\bfoot\b/.test(e.className)) { out.main.push(e); return; } out[cur].push(e); });
+    var g = EG.filter(function (x) { return x[0] === key; })[0], pre = kids.slice(0, kids.indexOf(box)).map(function (e) { return e.outerHTML; }).join('');
+    if (g) return pre + simBack('Mon entraînement') + '<div class="hsec" style="padding-top:0">' + out[g[0]].map(function (e) { return e.outerHTML; }).join('') + '</div>';
+    return pre + '<div class="hsec">' + out.main.map(function (e) { return e.outerHTML; }).join('') + tsec('PLUS') + '<div class="tlist">' + EG.filter(function (x) { return out[x[0]].length; }).map(function (x) { return simRow('seances', x); }).join('') + '</div></div>';
+  };
+  /* ---- NUTRITION (onglet Aujourd'hui) ---- */
+  var NG = [['jour', 'Ma journée', 'Poste, type de jour', 'moon', '#BAE6FD'], ['tips', 'Conseils du jour', 'Protéines, eau', 'chat', '#FDE68A'], ['plus', 'Courses et assiette', 'Liste de courses, mon assiette', 'food', '#BBF7D0']];
+  var _rp = repas; repas = function () {
+    var h = _rp(), key = simKey('repas'), d = simDom(h), kids = [].slice.call(d.children); if (kids.length < 3) return h;
+    var box = kids.filter(function (e) { return /\bhsec\b/.test(e.className) && e.querySelector('.tsec') && !e.querySelector('.nutabs'); })[0]; if (!box) return h;
+    var ch = [].slice.call(box.children), out = { main: [] }, cur = 'main'; NG.forEach(function (g) { out[g[0]] = []; });
+    ch.forEach(function (e) { var t = simHead(e);
+      if (/\btsec\b/.test(e.className)) { cur = /^MA JOURN/.test(t) ? 'jour' : /^ALLER PLUS/.test(t) ? 'plus' : 'main'; if (cur === 'plus') return; out[cur].push(e); return; }
+      if (/\bfoot\b/.test(e.className)) { out.main.push(e); return; }
+      if (/\bhsec\b/.test(e.className) && /^(PROT[ÉE]INES|EAU)/.test(t)) { out.tips.push(e); return; }
+      out[cur].push(e); });
+    var g = NG.filter(function (x) { return x[0] === key; })[0], pre = kids.slice(0, kids.indexOf(box)).map(function (e, i) { return i === 0 || !g ? e.outerHTML : ''; }).join('');
+    if (g) return kids[0].outerHTML + simBack('Ma nutrition') + '<div class="hsec" style="padding-top:0">' + out[g[0]].map(function (e) { return e.outerHTML; }).join('') + '</div>';
+    return pre + '<div class="hsec">' + out.main.map(function (e) { return e.outerHTML; }).join('') + tsec('PLUS') + '<div class="tlist">' + NG.filter(function (x) { return out[x[0]].length; }).map(function (x) { return simRow('repas', x); }).join('') + '</div></div>';
+  };
+})();
+/* ---------- Accueil personnalisable : carte « maintenant », repas habituel en 1 touche, blocs au choix et dans l'ordre voulu ---------- */
+var HBLK = [['habit', 'Mon repas habituel', 'En 1 touche, au bon moment', null], ['seance', 'Séance du jour', 'Ta prochaine séance', /^Séance/], ['comp', 'Compléments', 'Vitamines, créatine…', /^Compléments/], ['eau', 'Eau', 'Verres d\'eau', /^Eau/], ['pas', 'Pas', 'Saisir tes pas', /^Pas/], ['repas', 'Repas', 'Calories et protéines du jour', /^Repas/], ['sommeil', 'Forme du jour', 'Comment tu as dormi', /^TU AS BIEN DORMI/], ['mob', 'Mobilité express', '5 minutes', /^Mobilité express/]];
+var HEXTRA = [['now', 'Carte « maintenant »', 'Ce qu\'il y a de mieux à faire à cette heure'], ['conseil', 'Conseil du coach', 'Un conseil par jour'], ['perso', 'Mes séances perso', 'Créer ta séance']];
+function hcfg() { if (!ST.hcfg || typeof ST.hcfg !== 'object') ST.hcfg = { o: [], h: { mob: 1, perso: 1 } }; if (!Array.isArray(ST.hcfg.o)) ST.hcfg.o = []; if (!ST.hcfg.h) ST.hcfg.h = {}; return ST.hcfg; }
+function hOrder() { var c = hcfg(), ids = HBLK.map(function (b) { return b[0]; }), o = c.o.filter(function (x) { return ids.indexOf(x) > -1; }); ids.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
+function nowCard(minimal) {
+  var f = food(), d = new Date(), now = d.getHours() * 60 + d.getMinutes(), sl = slotList(f), todo = sl.filter(function (s) { return !slotDone(f, s[0]); }), nx = todo.filter(function (s) { var m = slotMin(s); return m >= now - 60 && m <= now + 100; })[0], big, sub, btn, lab;
+  if (nx) { var sid = nx[0], mk = HSLOT[sid] || 'col', hb = habFor(mk)[0]; lab = 'REPAS · ' + nx[1].replace('h', ' h ').trim(); big = (FOOD[sid] ? FOOD[sid].n : mealName(mk));
+    if (hb) { var t = habTot(hb); sub = '★ ' + esc(hb.n) + ' · ' + t.k + ' kcal'; btn = '<button type="button" class="nowb" data-hab="log|' + hb.id + '|' + mk + '">✓ Je l\'ai mangé</button><button type="button" class="nowb ghost" data-hab="tab|sugg">Autres idées</button>'; }
+    else { sub = 'Des idées adaptées à ce qu\'il te reste'; btn = '<button type="button" class="nowb" data-hab="tab|sugg">Voir les suggestions</button>'; } }
+  else { var w = wNow(), r = MOB[w[1]] || NIGHT[w[1]]; if (!r) return ''; lab = 'BIEN-ÊTRE · ' + w[0].toUpperCase(); big = r.title; sub = (r.mins ? r.mins + ' min · ' : '') + r.sub; btn = '<button type="button" class="nowb" data-play="' + w[1] + '">▶ Commencer</button>'; }
+  return '<div class="hsec"><div class="nowc"><small>' + lab + '</small><b>' + esc(big) + '</b><span>' + sub + '</span><div class="nowr">' + btn + '</div></div></div>';
+}
+function habitRows() {
+  var f = food(), mk = mealOfHour ? mealOfHour(hhmm()) : 'dej'; if ((f.log || []).some(function (e) { return e.meal === mk; })) return '';
+  var L = habFor(mk).slice(0, 2); if (!L.length) return '';
+  return L.map(function (m) { var t = habTot(m); return trow({ icon: 'food', col: '#FDE68A', t: '★ ' + esc(m.n), s: 'Ton ' + mealName(mk).toLowerCase() + ' · ' + t.k + ' kcal · P ' + t.p + ' g', right: '<button type="button" class="tpm dark" data-hab="log|' + m.id + '|' + mk + '" aria-label="Je mange ' + esc(m.n) + '">✓</button>' }); }).join('');
+}
+function accHtml() {
+  var c = hcfg(), o = hOrder(), row = function (id, t, s, order) { var on = !c.h[id]; return trow({ icon: 'check', col: on ? '#BBF7D0' : '#E5E7EB', t: t, s: s, right: (order ? '<button type="button" class="tpm" data-hc="up|' + id + '" aria-label="Monter">↑</button><button type="button" class="tpm" data-hc="dn|' + id + '" aria-label="Descendre">↓</button>' : '') + '<button type="button" class="tpm ' + (on ? 'dark' : '') + '" data-hc="tg|' + id + '" aria-label="' + (on ? 'Masquer' : 'Afficher') + '">' + (on ? 'Oui' : 'Non') + '</button>' }); };
+  return '<div class="hsec"><div class="note" style="margin:0 0 8px">Choisis ce qui s\'affiche sur ton accueil et dans quel ordre. Moins il y a de blocs, plus c\'est simple.</div><div class="tlist">' + HEXTRA.filter(function (x) { return x[0] === 'now'; }).map(function (x) { return row(x[0], x[1], x[2], false); }).join('') + o.map(function (id) { var b = HBLK.filter(function (x) { return x[0] === id; })[0]; return row(id, b[1], b[2], true); }).join('') + HEXTRA.filter(function (x) { return x[0] !== 'now'; }).map(function (x) { return row(x[0], x[1], x[2], false); }).join('') + '</div></div>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('button[data-hc]'); if (!b) return; ev.stopPropagation(); var p = b.dataset.hc.split('|'), a = p[0], id = p[1], c = hcfg(), o = hOrder();
+  if (a === 'tg') { if (c.h[id]) delete c.h[id]; else c.h[id] = 1; }
+  else { var i = o.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if (i < 0 || j < 0 || j >= o.length) return; var t = o[i]; o[i] = o[j]; o[j] = t; c.o = o; }
+  save(); route();
+}, true);
+(function () {
+  var _j = jour; jour = function () {
+    var h = _j(), c = hcfg(), d = simDom(h), kids = [].slice.call(d.children); if (kids.length < 2) return h;
+    var main = d.querySelector('.hsec:not(.t3top) > .tlist'), top = d.querySelector('.t3top');
+    if (main) {
+      var units = [], cur = null; [].slice.call(main.children).forEach(function (e) { if (/\btrow\b/.test(e.className)) { cur = { els: [e], id: 'x', t: (e.textContent || '').replace(/\s+/g, ' ').trim() }; var bb = HBLK.filter(function (z) { return z[3] && z[3].test(cur.t); })[0]; if (bb) cur.id = bb[0]; units.push(cur); } else if (cur) cur.els.push(e); });
+      var ord = hOrder(), hab = c.h.habit ? '' : habitRows(); if (hab) units.push({ id: 'habit', els: [].slice.call(simDom(hab).children) });
+      var known = units.filter(function (u) { return u.id !== 'x' && !c.h[u.id] && !(u.id === 'seance' && top); }).sort(function (a, b) { return ord.indexOf(a.id) - ord.indexOf(b.id); }), rest = units.filter(function (u) { return u.id === 'x'; });
+      var seqU = known.concat(rest); main.innerHTML = ''; seqU.forEach(function (u) { u.els.forEach(function (e) { main.appendChild(e); }); });
+    }
+    [].slice.call(d.querySelectorAll('.tipc')).forEach(function (e) { if (c.h.conseil && /^LE CONSEIL/.test((e.textContent || '').trim())) { var hs = e.closest('.hsec'); if (hs) hs.remove(); } });
+    [].slice.call(d.querySelectorAll('.sec')).forEach(function (e) { if (c.h.perso && /^MES S[ÉE]ANCES PERSO/.test((e.textContent || '').trim())) e.remove(); });
+    if (!c.h.now) { var nc = nowCard(), nd = simDom(nc); if (nd.firstChild) { var anchor = top || d.firstElementChild; if (anchor && anchor.nextSibling) d.insertBefore(nd.firstChild, anchor.nextSibling); else d.appendChild(nd.firstChild); } }
+    return d.innerHTML;
+  };
+})();
 
 route();
 inviteBoot();
