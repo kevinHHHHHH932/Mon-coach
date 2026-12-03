@@ -324,6 +324,24 @@ body[data-tab="seances"] { --acc: #C2410C; }
 .th4 .habgo { border: 0; border-radius: 18px; }
 .th2 .nutabs button, .th2 .habb { background: #10151D; color: #E9EDF3; border-color: #2A3342; }
 .th2 .nutabs button.on, .th2 .habgo { background: #D4F53C; color: #0B0E13; }
+.wtiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 6px; }
+.wtiles button { min-height: 62px; border: 3px solid #111; border-radius: 16px; background: var(--wc, #fff); color: #111; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; }
+.wtiles button b { font-size: 12px; letter-spacing: .02em; } .wtiles button small { font-size: 10px; font-weight: 700; opacity: .7; }
+.wtiles button.on { background: #111; color: #fff; }
+.th3 .wtiles button { border: 2px solid var(--i); color: var(--i); }
+.th3 .wtiles button.on { background: var(--a); color: var(--on); }
+.th4 .wtiles button { border: 1px solid var(--l); border-radius: 20px; box-shadow: var(--sh); background: var(--c); }
+.th4 .wtiles button.on { background: var(--a); }
+.th2 .wtiles button { background: #10151D; color: #E9EDF3; border-color: #2A3342; }
+.th2 .wtiles button.on { background: #D4F53C; color: #0B0E13; }
+.wtiles.big { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.wtiles.big button { min-height: 104px; border-radius: 22px; padding: 10px; text-align: center; }
+.wtiles.big button b { font-size: 17px; letter-spacing: .01em; } .wtiles.big button small { font-size: 12px; font-weight: 700; line-height: 1.25; }
+.nurow .nu100, .nu100 { display: none !important; }
+.nuopt { display: block; width: 100%; margin: 10px 0 0; min-height: 48px; border: 3px solid #111; border-radius: 14px; background: #fff; color: #111; font: inherit; font-weight: 800; }
+.th3 .nuopt { border: 2px solid var(--i); background: var(--c); color: var(--i); }
+.th4 .nuopt { border: 1px solid var(--l); border-radius: 999px; }
+.th2 .nuopt { background: #10151D; color: #E9EDF3; border-color: #2A3342; }
 .hback { display: flex; border: 2px solid #111; border-radius: 99px; background: rgba(255,255,255,.7); color: #111; font: inherit; font-weight: 800; font-size: 13px; letter-spacing: 0; padding: 4px 12px; min-height: 36px; align-items: center; margin: 0 0 8px; width: max-content; }
 .kgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .kbox { border: 3px solid #111; border-radius: 14px; background: #fff; padding: 8px 6px; text-align: center; box-shadow: 3px 3px 0 #111; min-width: 0; }
@@ -1962,7 +1980,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.03-0713';
+var APPVER = '2026.12.03-0719';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4009,8 +4027,15 @@ function habRow(m, act) { var t = habTot(m); return '<div class="habr"><button t
     else s += '<div class="note" style="margin:4px 0 8px">Aucun habituel pour ce moment. Compose ton repas ci-dessous puis touche « Garder comme repas habituel », ou crée-le dans « Gérer ».</div>';
     if (au.length) s += '<div class="nusec">SOUVENT MANGÉ À CE MOMENT</div><div class="habl">' + au.map(function (m, i) { return '<div class="habr"><button type="button" class="habb" data-hab="auto|' + i + '"><b>' + esc(m.n.slice(0, 60)) + '</b><small>' + m.c + ' fois ces 6 dernières semaines · ' + habTot(m).k + ' kcal</small></button><button type="button" class="habgo" data-hab="autokeep|' + i + '" aria-label="Garder comme habituel">★<small>garder</small></button></div>'; }).join('') + '</div>';
     s += '<div class="nurow2" style="margin:6px 0 0"><button type="button" data-hab="manage">⚙ Gérer mes habituels</button></div>';
-    var k = h.indexOf('<div id="nures"></div>'); return k < 0 ? h : h.slice(0, k + 22) + s + h.slice(k + 22);
+    var k = h.indexOf('<div id="nures"></div>'); if (k < 0) return h; k += 22;
+    var pre = h.slice(0, k), post = h.slice(k), e1 = post.indexOf('<div class="nucart">'), e2 = post.indexOf('<div class="note" style="margin:14px 0 0">'), e = e1 > -1 ? e1 : e2 > -1 ? e2 : post.length, region = post.slice(0, e), rest = post.slice(e);
+    if (!NU.more) {
+      pre = pre.replace(/<div class="nuacts">[\s\S]*?<\/div>/, ''); rest = rest.replace(/<div class="note" style="margin:14px 0 0">[\s\S]*?<\/div>/, '');
+      var rc = recentIds().slice(0, 6); region = (rc.length ? '<div class="nusec">RÉCENTS</div><div class="nuchips">' + rc.map(function (id) { return chip('data-nu="pick|' + esc(id) + '"', esc(fd(id).n)); }).join('') + '</div>' : '') + '<button type="button" class="nuopt" data-hab="more">＋ Plus d\'options · scanner, recettes, créer un aliment</button>';
+    } else region = '<button type="button" class="nuopt" data-hab="less" style="margin:0 0 8px">▲ Moins d\'options</button>' + region;
+    return pre + s + region + rest;
   };
+  var _bd = badge; badge = function (src) { return (!src || src === 'app' || src === 'ciqual') ? '' : _bd(src); };
   var _nc = nuClick; nuClick = function (ev) {
     var b = ev.target.closest && ev.target.closest('button'); var q = b && b.dataset.nu;
     if (NU && q === 'favmeal') { var dn = mealName(NU.meal) + ' habituel', nm = prompt('Nom de ce repas habituel (' + mealName(NU.meal) + ') ?', dn); if (!nm) return; hSave({ id: 'm' + Date.now(), n: nm.trim().slice(0, 40), meal: NU.meal, items: JSON.parse(JSON.stringify(NU.items)), use: 0 }); toast('★ « ' + nm.trim() + ' » gardé pour ' + mealName(NU.meal).toLowerCase()); nuRender(); return; }
@@ -4019,6 +4044,7 @@ function habRow(m, act) { var t = habTot(m); return '<div class="habr"><button t
   };
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('button[data-hab]'); if (!b) return; var p = b.dataset.hab.split('|'), a = p[0], id = p[1], m = habList().filter(function (x) { return x.id === id; })[0];
+    if (a === 'more' || a === 'less') { if (NU) { NU.more = a === 'more'; nuRender(); } return; }
     if (a === 'tab') { location.hash = p[1]; return; }
     if (a === 'manage') { if (NU) { NU.habit = null; nuClose(); } location.hash = 'habituels'; return; }
     if (a === 'add' && NU && m) { NU.items = NU.items.concat(JSON.parse(JSON.stringify(legacyItems(m.items)))); m.use = (m.use || 0) + 1; save(); toast('✓ ' + m.n + ' ajouté'); nuRender(); return; }
@@ -4094,6 +4120,95 @@ function suggPage() {
   var tip = coach(f).filter(function (m) { return m[0] !== 'MAINTENANT'; })[0]; if (tip) h += '<div class="hsec"><div class="tipc"><span class="d">' + esc(tip[0]) + '</span><p>' + esc(tip[1]) + '</p></div></div>';
   return h + '<div class="foot">Suggestions selon ce qu\'il te reste à manger, ton poste du jour et tes goûts. Estimations à ± 15 %.</div>';
 }
+/* ---------- BIEN-ÊTRE v2 : respiration, sophrologie, méditation, dynamiser, étirements, sommeil ---------- */
+function wFind(name) { var r = null;[MOB, NIGHT].forEach(function (S) { Object.keys(S).forEach(function (k) { S[k].steps.forEach(function (s) { if (!r && s.name === name) r = s; }); }); }); return r; }
+function wCp(name, bloc, dur) { var s = wFind(name); if (!s) return null; s = JSON.parse(JSON.stringify(s)); if (bloc) s.bloc = bloc; if (dur) s.dur = dur; return s; }
+function bodyFig(zone) {
+  var Z = { tout: [120, 72, 46, 78], tete: [120, 22, 22, 18], visage: [120, 24, 20, 16], nuque: [120, 42, 40, 14], bras: [120, 52, 70, 22], dos: [120, 62, 22, 30], ventre: [120, 80, 24, 18], jambes: [120, 108, 26, 30], pieds: [120, 134, 30, 9] }[zone] || [120, 72, 46, 78];
+  return '<svg viewBox="0 0 240 145" width="100%" style="max-height:150px" role="img" aria-label="Zone du corps : ' + zone + '"><ellipse cx="' + Z[0] + '" cy="' + Z[1] + '" rx="' + Z[2] + '" ry="' + Z[3] + '" fill="#F9A8D4" opacity=".75"/><g fill="none" stroke="#111" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="120" cy="20" r="11"/><path d="M120 31v52M120 40l-30 26M120 40l30 26M120 83l-18 50M120 83l18 50"/></g></svg>';
+}
+function wS(name, bloc, dose, dur, memo, o) { o = o || {}; return { name: name, svg: o.svg || bodyFig(o.zone || 'tout'), memo: memo, dur: dur, bloc: bloc, dose: dose, pattern: o.pattern, sides: o.sides }; }
+var BRSVG = (wFind('RESPIRATION 4-6') || {}).svg || bodyFig('ventre');
+function wB(name, bloc, dose, dur, memo, pattern) { return wS(name, bloc, dose, dur, memo, { svg: BRSVG, pattern: pattern }); }
+var W_CATS = [['resp', 'RESPIRER', '#93C5FD'], ['calme', 'APAISER', '#99F6E4'], ['dyn', 'DYNAMISER', '#FDE68A'], ['mob', 'MOBILITÉ', '#86EFAC'], ['etir', 'ÉTIREMENTS', '#FDBA74'], ['dorm', 'DORMIR', '#A5B4FC']];
+var W_MAP = { resp: ['w_coh', 'w_box', 'w_wim', 'w_tonic', 'w_sigh'], calme: ['w_sophro', 'w_medit', 'w_visu', 'w_coh', 'w_sigh'], dyn: ['w_reveil', 'w_energy', 'w_tonic', 'w_wim'], mob: ['daily', 'pc', 'w_bureau', 'w_jambes', 'w_dos'], etir: ['w_etir', 'w_dos', 'w_apres', 'w_jambes'], dorm: ['soir', 'w_478', 'w_insom', 'w_rendors', 'w_visu', 'nuit4h'] };
+function wDef(key, set, title, sub, color, steps) { var S = steps.filter(Boolean), t = 0; S.forEach(function (s) { t += s.dur * (s.sides ? 2 : 1) + (s.sides ? 6 : 4); }); set[key] = { title: title.replace(/ · \d+ MIN$/, ''), sub: sub.replace(/^\d+ min · /, ''), color: color, mins: Math.max(1, Math.round(t / 60)), steps: S, well: true }; }
+(function () {
+  /* RESPIRER */
+  var coh = []; for (var i = 1; i <= 5; i++) coh.push(wB('COHÉRENCE CARDIAQUE', 'MINUTE ' + i + ' / 5', '6 RESPIRATIONS', 60, 'Inspire 5 s par le nez, expire 5 s doucement', [['INSPIRE', 5], ['EXPIRE', 5]]));
+  wDef('w_coh', MOB, 'COHÉRENCE CARDIAQUE', '5 min · baisse le stress, calme le cœur', '#93C5FD', coh);
+  var bx = []; for (i = 1; i <= 4; i++) bx.push(wB('RESPIRATION CARRÉE', 'MINUTE ' + i + ' / 4', '4 · 4 · 4 · 4', 60, 'Inspire, bloque, expire, bloque : 4 s chaque fois', [['INSPIRE', 4], ['RETIENS · PLEIN', 4], ['EXPIRE', 4], ['RETIENS · VIDE', 4]]));
+  wDef('w_box', MOB, 'RESPIRATION CARRÉE', '4 min · concentration et sang-froid avant un moment tendu', '#7DD3FC', bx);
+  var wh = [wS('SÉCURITÉ', 'WIM HOF', 'À LIRE', 12, 'Assis ou allongé, jamais debout, en voiture ni dans l\'eau. Déconseillé si grossesse, épilepsie, souci cardiaque. Vertige : arrête.', { zone: 'tout' })];
+  for (i = 1; i <= 3; i++) { wh.push(wB('30 RESPIRATIONS PUISSANTES', 'TOUR ' + i + ' / 3', '30 SOUFFLES', 60, 'Grande inspiration par le nez, expire sans forcer, sans pause', [['INSPIRE À FOND', 1], ['LÂCHE', 1]])); wh.push(wS('POUMONS VIDES', 'TOUR ' + i + ' / 3', '60 S', 60, 'Après la dernière expiration, ne respire plus. Reste détendu, reprends quand le corps le demande', { zone: 'ventre' })); wh.push(wB('INSPIRE ET RETIENS', 'TOUR ' + i + ' / 3', '15 S', 15, 'Grande inspiration, retiens 15 s, puis relâche', [['INSPIRE À FOND', 3], ['RETIENS · PLEIN', 12]])); }
+  wDef('w_wim', MOB, 'RESPIRATION WIM HOF', '3 tours · énergie, froid, concentration · à ne pas faire debout', '#FDBA74', wh);
+  wDef('w_tonic', MOB, 'RESPIRATION TONIQUE', '3 min · se réveiller sans café', '#FDE68A', [wB('SOUFFLET LÉGER', 'ÉVEIL', '45 S', 45, 'Souffle par le nez, court et rythmé', [['INSPIRE', 1], ['EXPIRE', 1]]), wB('RESPIRATION PLEINE', 'ÉVEIL', '60 S', 60, 'Remplis le ventre puis la poitrine', [['INSPIRE', 3], ['EXPIRE', 3]]), wB('SOUFFLET LÉGER', 'ÉVEIL', '45 S', 45, 'Même rythme, redresse-toi', [['INSPIRE', 1], ['EXPIRE', 1]]), wS('ÉTIRE-TOI GRAND', 'ÉVEIL', '20 S', 20, 'Bras au ciel, grand bâillement', { zone: 'bras' })]);
+  wDef('w_sigh', MOB, 'CALME EXPRESS', '3 min · soupir physiologique, retour au calme en un clin d\'œil', '#C4B5FD', [wCp('SOUPIR PHYSIOLOGIQUE', 'CALMER', 60), wCp('SOUPIR PHYSIOLOGIQUE', 'CALMER', 60), wCp('RESPIRATION 4-6', 'CALMER', 60)]);
+  /* APAISER : sophrologie, méditation */
+  wDef('w_sophro', MOB, 'SOPHROLOGIE · DÉTENTE', '8 min · relâcher les tensions zone par zone', '#99F6E4', [
+    wS('INSTALLATION', 'POSER', '30 S', 30, 'Assis ou allongé, yeux fermés. Laisse les épaules tomber', { zone: 'tout' }), wB('RESPIRATION VENTRALE', 'POSER', '45 S', 45, 'La main sur le ventre monte à l\'inspiration', [['INSPIRE', 4], ['EXPIRE', 6]]),
+    wS('FRONT ET VISAGE', 'RELÂCHER', '40 S', 40, 'Inspire : fronte, serre la mâchoire. Expire : tout lâche', { zone: 'visage' }), wS('NUQUE ET ÉPAULES', 'RELÂCHER', '50 S', 50, 'Inspire : remonte les épaules. Expire : laisse-les tomber', { zone: 'nuque' }),
+    wS('BRAS ET MAINS', 'RELÂCHER', '45 S', 45, 'Serre les poings à l\'inspiration, ouvre-les à l\'expiration', { zone: 'bras' }), wS('DOS', 'RELÂCHER', '50 S', 50, 'Sens le dos posé, chaque expiration l\'enfonce un peu plus', { zone: 'dos' }),
+    wS('VENTRE ET BASSIN', 'RELÂCHER', '45 S', 45, 'Le ventre est mou, il se gonfle et se vide sans effort', { zone: 'ventre' }), wS('JAMBES ET PIEDS', 'RELÂCHER', '50 S', 50, 'Jambes lourdes, pieds chauds, orteils détendus', { zone: 'jambes' }),
+    wS('CORPS ENTIER', 'INTÉGRER', '45 S', 45, 'Sens ton corps d\'un seul bloc, calme et lourd', { zone: 'tout' }), wS('RETOUR', 'INTÉGRER', '20 S', 20, 'Bouge doigts et orteils, étire-toi, ouvre les yeux', { zone: 'tout' })]);
+  wDef('w_medit', MOB, 'MÉDITATION · PLEINE CONSCIENCE', '5 min · poser l\'esprit, sans rien changer', '#BAE6FD', [
+    wS('POSTURE', 'POSER', '20 S', 20, 'Dos droit et souple, mains sur les cuisses, yeux fermés', { zone: 'tout' }), wS('LA RESPIRATION', 'OBSERVER', '90 S', 90, 'Observe l\'air qui entre et sort. Sans le changer', { zone: 'ventre' }),
+    wS('LES SONS', 'OBSERVER', '60 S', 60, 'Écoute tous les bruits, sans les nommer ni les juger', { zone: 'tete' }), wS('LE CORPS', 'OBSERVER', '60 S', 60, 'Parcours le corps : tensions, chaleur, contact avec le siège', { zone: 'tout' }),
+    wS('LES PENSÉES', 'OBSERVER', '60 S', 60, 'Une pensée arrive : dis « pensée », reviens au souffle', { zone: 'tete' }), wS('RETOUR', 'TERMINER', '20 S', 20, 'Respire plus grand, ouvre les yeux, garde ce calme', { zone: 'tout' })]);
+  wDef('w_energy', MOB, 'SOPHROLOGIE · DYNAMISER', '6 min · énergie douce, mouvements et souffle', '#FDE68A', [
+    wB('RESPIRATION D\'ÉVEIL', 'ÉVEIL', '45 S', 45, 'Inspire en levant les bras, expire en les baissant', [['INSPIRE', 3], ['EXPIRE', 3]]), wS('OUVERTURE DES BRAS', 'MOUVEMENT', '10 FOIS', 40, 'Bras en croix à l\'inspiration, devant toi à l\'expiration', { zone: 'bras' }),
+    wS('SECOUER LE CORPS', 'MOUVEMENT', '30 S', 30, 'Secoue mains, bras, jambes, comme après la pluie', { zone: 'tout' }), wCp('CERCLES D\'ÉPAULE', 'MOUVEMENT', 25), wS('RÉVEIL DU VISAGE', 'MOUVEMENT', '30 S', 30, 'Masse les joues, le front, la mâchoire du bout des doigts', { zone: 'visage' }),
+    wB('SOUFFLE TONIQUE', 'ÉVEIL', '45 S', 45, 'Souffle court par le nez, tonique', [['INSPIRE', 1], ['EXPIRE', 1]]), wS('ANCRAGE', 'TERMINER', '30 S', 30, 'Pieds bien posés, dos droit, sens ta force et ton énergie', { zone: 'jambes' })]);
+  wDef('w_visu', NIGHT, 'VISUALISATION · LIEU SÛR', '6 min · un endroit où tu te sens bien', '#A5B4FC', [
+    wB('RESPIRATION 4-6', 'POSER', '45 S', 45, 'Inspire 4 s, expire 6 s, yeux fermés', [['INSPIRE', 4], ['EXPIRE', 6]]), wS('CHOISIS LE LIEU', 'IMAGINER', '60 S', 60, 'Plage, forêt, chambre d\'enfance : un lieu calme qui te fait du bien', { zone: 'tete' }),
+    wS('LES 5 SENS', 'IMAGINER', '90 S', 90, 'Ce que tu vois, entends, sens, touches, la température', { zone: 'tete' }), wS('LE CORPS DÉTENDU', 'IMAGINER', '60 S', 60, 'Sens le calme du lieu entrer dans ton corps', { zone: 'tout' }), wB('RESPIRATION LENTE', 'TERMINER', '60 S', 60, 'Garde l\'image, respire lentement', [['INSPIRE', 4], ['EXPIRE', 6]])]);
+  /* DYNAMISER / MOBILITÉ / ÉTIREMENTS : séances composées avec les mouvements déjà illustrés */
+  wDef('w_reveil', MOB, 'RÉVEIL EN DOUCEUR', '6 min · lever, articulations, souffle', '#FDE68A', [wCp('CERCLES DU COU'), wCp('CERCLES D\'ÉPAULE'), wCp('CHAT-VACHE'), wCp('SQUAT + ROTATION'), wCp('PLIAGE DYNAMIQUE'), wB('RESPIRATION PLEINE', 'ÉVEIL', '45 S', 45, 'Remplis le ventre puis la poitrine', [['INSPIRE', 3], ['EXPIRE', 3]])]);
+  wDef('w_bureau', MOB, 'BUREAU · COU ET ÉPAULES', '4 min · à faire assis ou debout au poste', '#F9A8D4', [wCp('RENTRER LE MENTON'), wCp('COU · OREILLE-ÉPAULE'), wCp('CERCLES D\'ÉPAULE'), wCp('PECTORAUX AU CADRE'), wCp('EXTENSION DEBOUT')]);
+  wDef('w_jambes', MOB, 'HANCHES ET JAMBES LOURDES', '8 min · quand on reste assis ou debout longtemps', '#86EFAC', [wCp('CERCLES DE HANCHE'), wCp('ISCHIOS CONTRACTÉ-RELÂCHÉ'), wCp('HANCHES 90/90'), wCp('FENTE PSOAS BRAS LEVÉ'), wCp('CHEVILLES GENOU-MUR'), wCp('FESSIER EN 4'), wCp('JAMBES CONTRE LE MUR', 'RÉCUP', 60)]);
+  wDef('w_dos', MOB, 'SOUPLESSE DU DOS', '8 min · dos, colonne, cage thoracique', '#6EE7B7', [wCp('CHAT-VACHE'), wCp('LIVRE OUVERT'), wCp('BIRD DOG'), wCp('TORSION ALLONGÉE'), wCp('GENOUX-POITRINE'), wCp('POSTURE DE L\'ENFANT'), wCp('EXTENSION DEBOUT')]);
+  wDef('w_etir', MOB, 'ÉTIREMENTS DU CORPS ENTIER', '10 min · jambes, hanches, dos, épaules', '#FDBA74', [wCp('ISCHIOS CONTRACTÉ-RELÂCHÉ'), wCp('HANCHES 90/90'), wCp('FENTE PSOAS BRAS LEVÉ'), wCp('FESSIER EN 4'), wCp('PAPILLON ALLONGÉ'), wCp('TORSION ALLONGÉE'), wCp('PECTORAUX AU CADRE'), wCp('COU · OREILLE-ÉPAULE'), wCp('POSTURE DE L\'ENFANT')]);
+  wDef('w_apres', MOB, 'APRÈS LA SÉANCE · RÉCUP', '7 min · étirer ce qui a travaillé et faire redescendre', '#93C5FD', [wCp('POSTURE DE L\'ENFANT'), wCp('ISCHIOS CONTRACTÉ-RELÂCHÉ'), wCp('FENTE PSOAS BRAS LEVÉ'), wCp('PECTORAUX AU CADRE'), wCp('COU · OREILLE-ÉPAULE'), wB('COHÉRENCE CARDIAQUE', 'RETOUR AU CALME', '60 S', 60, 'Inspire 5 s, expire 5 s', [['INSPIRE', 5], ['EXPIRE', 5]])]);
+  /* DORMIR */
+  var f78 = []; for (i = 1; i <= 4; i++) f78.push(wB('RESPIRATION 4-7-8', 'MINUTE ' + i + ' / 4', 'EN DOUCEUR', 60, 'Expire plus longtemps que tu n\'inspires. Vertige : reviens au 4-6', [['INSPIRE', 4], ['RETIENS · PLEIN', 7], ['EXPIRE', 8]]));
+  wDef('w_478', NIGHT, 'RESPIRATION 4-7-8', '4 min · pour s\'endormir, yeux fermés', '#A5B4FC', f78);
+  wDef('w_insom', NIGHT, 'ANTI-INSOMNIE · 15 MIN', 'Étirements doux, souffle lent, relâchement complet', '#818CF8', [wCp('GENOUX-POITRINE'), wCp('TORSION ALLONGÉE'), wCp('PAPILLON ALLONGÉ'), wCp('JAMBES CONTRE LE MUR'), wCp('SOUPIR PHYSIOLOGIQUE'), wB('RESPIRATION 4-7-8', 'CALMER', '2 MIN', 120, 'Expire plus longtemps que tu n\'inspires', [['INSPIRE', 4], ['RETIENS · PLEIN', 7], ['EXPIRE', 8]]), wCp('RELÂCHEMENT MUSCULAIRE'), wCp('SCAN DU CORPS')]);
+  wDef('w_rendors', NIGHT, 'JE NE ME RENDORS PAS', '8 min · réveil en pleine nuit, sans lumière', '#C4B5FD', [wB('RESPIRATION 4-7-8', 'CALMER', '2 MIN', 120, 'Yeux fermés, sans regarder l\'heure', [['INSPIRE', 4], ['RETIENS · PLEIN', 7], ['EXPIRE', 8]]), wCp('RELÂCHEMENT MUSCULAIRE'), wCp('SCAN DU CORPS', 'LÂCHER PRISE', 120)]);
+  /* comptage : ces séances sont suivies à part */
+  var _fin = finishRoutine; finishRoutine = function () { var k = P.k, wk = !!((MOB[k] || NIGHT[k] || {}).well), a = ST.mob.length, b = ST.soir.length; _fin(); if (wk) { if (ST.mob.length > a) ST.mob.pop(); if (ST.soir.length > b) ST.soir.pop(); if (!Array.isArray(ST.wlog)) ST.wlog = []; ST.wlog.push(Date.now()); ST.wlog = ST.wlog.slice(-80); save(); } };
+  var _pc = paintCount; paintCount = function () {
+    var st = P.q[P.i]; if (!(st && st.s.pattern) || P.prep > 0) return _pc();
+    var c = pl.querySelector('#pcount'); c.textContent = P.left; c.style.fontSize = '56px'; c.style.color = '#111';
+    var ph = breathPhase(st.s.pattern, P.el), orb = pl.querySelector('#porb'); pl.querySelector('#plab').textContent = ph.lab;
+    if (ph.i !== P.lastPhase) { P.lastPhase = ph.i; var grow = /INSPIRE|ENCORE|SERRE|PLEIN/.test(ph.lab); orb.style.transition = 'transform ' + ph.dur + 's ease-in-out'; orb.style.transform = grow ? 'scale(1.25)' : 'scale(.6)'; }
+  };
+})();
+/* ---- page Bien-être réorganisée ---- */
+var WCAT = '';
+function wRow(k) { var r = MOB[k] || NIGHT[k]; if (!r) return ''; var dk = !!NIGHT[k]; return trow({ icon: dk ? 'moon' : 'user', col: r.color, t: esc(r.title) + (r.mins ? ' · ' + r.mins + ' min' : ''), s: esc(r.sub), attr: 'data-play="' + k + '"', right: PLAY }); }
+function wNow() {
+  var f = food(), hr = new Date().getHours(), done = (ST.log || []).some(function (x) { return x.ts && new Date(x.ts).toDateString() === new Date().toDateString(); });
+  if (f.poste === 'nuit' && hr >= 3 && hr < 8) return ['Retour de poste · le calme avant de dormir', 'w_478'];
+  if (hr >= 21 || hr < 4) return ['Avant de dormir', 'w_insom'];
+  if (hr < 9) return ['Pour bien démarrer', 'w_reveil'];
+  if (done && hr < 20) return ['Après ta séance', 'w_apres'];
+  if (hr < 12) return ['Pour garder le cap', 'w_energy'];
+  if (hr < 17) return ['Un coup de mou ou de stress ?', 'w_coh'];
+  return ['Pour décompresser', 'w_sophro'];
+}
+var W_DESC = { resp: 'Cohérence, Wim Hof, 4-7-8', calme: 'Sophrologie, méditation', dyn: 'Se réveiller, de l\'énergie', mob: 'Articulations, au poste', etir: 'Souplesse, après la séance', dorm: 'S\'endormir, insomnie' };
+function bienetre() {
+  var m7 = last7(ST.mob), s7 = last7(ST.soir), w7 = last7(ST.wlog || []), n7 = m7 + s7 + w7, now = wNow(), h = '', cat = W_CATS.filter(function (c) { return c[0] === WCAT; })[0];
+  h += heroX('RESPIRER · BOUGER · RÉCUPÉRER', 'MON', 'BIEN-ÊTRE', n7 + ' séance' + (n7 > 1 ? 's' : '') + ' cette semaine', ringPct(Math.min(1, n7 / 7), n7 + '/7', '#6366F1'));
+  if (cat) {
+    h += '<div class="hsec" style="padding-bottom:0"><button type="button" class="hback" data-wcat="" aria-label="Retour aux thèmes">‹ Tous les thèmes</button></div>' + tsec(cat[1]) + '<div class="hsec" style="padding-top:0"><div class="tlist">' + W_MAP[cat[0]].map(wRow).join('') + '</div></div>';
+    return h;
+  }
+  h += tsec('POUR TOI MAINTENANT') + '<div class="hsec" style="padding-top:0"><div class="note" style="margin:0 0 6px">' + esc(now[0]) + '</div><div class="tlist">' + wRow(now[1]) + '</div></div>';
+  h += tsec('CHOISIS UN THÈME') + '<div class="hsec" style="padding-top:0"><div class="wtiles big">' + W_CATS.map(function (c) { return '<button type="button" data-wcat="' + c[0] + '" style="--wc:' + c[2] + '"><b>' + c[1] + '</b><small>' + W_DESC[c[0]] + '</small></button>'; }).join('') + '</div></div>';
+  return h + '<div class="foot">Des repères de détente, pas des soins. Insomnie persistante, angoisse ou malaise : parle-en à un professionnel de santé.</div>';
+}
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-wcat]'); if (!b) return; WCAT = b.dataset.wcat; route(); });
 
 route();
 inviteBoot();
