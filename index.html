@@ -1988,7 +1988,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.04-1613';
+var APPVER = '2026.12.04-1621';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4397,15 +4397,15 @@ function lvQs(g) { var f = isF(), q = [
   var h = pbHead('TON NIVEAU', 'Question ' + (PBQ + 1) + ' sur ' + qs.length + ' · sois honnête, je te fais monter vite.') + '<div class="side" style="margin-top:14px">' + q[1] + '</div>';
   q[2].forEach(function (v, i) { h += pbOpt('data-pb="qa|' + q[0] + '|' + v + '"', cur === v, q[3][i], ''); });
   h += '<div class="nx" style="margin-top:10px">Pas sûr·e ? Prends la réponse la plus basse.</div>';
-  h += '<div class="pbfoot" style="display:flex;gap:8px;margin-top:auto;padding-top:16px"><button type="button" data-pb="back" style="flex:1;border:3px solid #111;border-radius:16px;background:#fff;font-weight:800;min-height:60px">← Retour</button></div>';
+  var okq = cur !== undefined && cur !== null && cur !== -1 && cur !== ''; h += '<div class="pbfoot" style="display:flex;gap:8px;margin-top:auto;padding-top:16px"><button type="button" data-pb="back" style="flex:0 0 30%;border:3px solid #111;border-radius:16px;background:#fff;font-weight:800;min-height:60px">← Retour</button><button type="button" data-pb="qnext" style="flex:1;border:3px solid #111;border-radius:16px;background:#111;color:#fff;font-family:Anton,Impact,sans-serif;font-size:22px;min-height:60px;opacity:' + (okq ? '1' : '.45') + '">SUIVANT →</button></div>';
   pbEl.innerHTML = '<div style="display:flex;flex-direction:column;min-height:100%;gap:4px">' + h + '</div>'; }; })();
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest && ev.target.closest('.player.on button[data-pb]'); if (!b || !pbEl || !PBT || !pbEl.contains(b)) return;
   var q = b.dataset.pb.split('|'), st = pbSteps()[PB];
   if (q[0] === 'focus4') { ev.stopPropagation(); PBT.focus4 = !PBT.focus4; renderPB(); return; }
-  if (q[0] === 'qa') { ev.stopPropagation(); if (PBQLOCK) return; var qs = lvQs(PBT), cur = qs[PBQ], idx = PBQ; PBT[cur[0]] = cur[0] === 'exp' ? q[2] : +q[2]; if (cur[0] === 'exp') PBT.expSet = 1; renderPB(); PBQLOCK = 1;
-    setTimeout(function () { PBQLOCK = 0; if (pbSteps()[PB] !== 'niveau' || PBQ !== idx) return; if (PBQ < qs.length - 1) PBQ++; else { PB++; PBQ = 0; } renderPB(); pbEl.scrollTop = 0; }, 220); return; }
-  if (q[0] === 'back' && st === 'niveau') { ev.stopPropagation(); if (PBQLOCK) return; if (PBQ > 0) PBQ--; else PB = Math.max(0, PB - 1); renderPB(); pbEl.scrollTop = 0; return; }
+  if (q[0] === 'qa') { ev.stopPropagation(); var qs = lvQs(PBT), cur = qs[PBQ]; PBT[cur[0]] = cur[0] === 'exp' ? q[2] : +q[2]; if (cur[0] === 'exp') PBT.expSet = 1; renderPB(); return; }
+  if (q[0] === 'qnext') { ev.stopPropagation(); var qs2 = lvQs(PBT), c2 = qs2[PBQ], v2 = PBT[c2[0]]; if (v2 === undefined || v2 === null || v2 === -1 || v2 === '') { toast('Touche une réponse, puis Suivant.'); return; } if (c2[0] === 'exp') PBT.expSet = 1; if (PBQ < qs2.length - 1) PBQ++; else { PB++; PBQ = 0; } renderPB(); pbEl.scrollTop = 0; return; }
+  if (q[0] === 'back' && st === 'niveau') { ev.stopPropagation(); if (PBQ > 0) PBQ--; else PB = Math.max(0, PB - 1); renderPB(); pbEl.scrollTop = 0; return; }
   if (q[0] === 'next' && pbSteps()[PB + 1] === 'niveau') PBQ = 0;
   if (q[0] === 'back' && pbSteps()[PB - 1] === 'niveau') PBQ = lvQs(PBT).length - 1;
 }, true);
@@ -4435,7 +4435,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   var k = b.dataset.pbpr, g = PBT, i = g.prio.indexOf(k); if (i > -1) g.prio.splice(i, 1); else { g.prio.push(k); if (g.prio.length > 4) g.prio.shift(); } renderPB(); }, true);
 (function () { var rp = renderPB; renderPB = function () { rp(); if (!pbEl) return; var st = pbSteps()[PB];
   if (st === 'prio') pbEl.innerHTML = pbEl.innerHTML.replace('Choisis-en 1 ou 2, ou aucune', 'Choisis-en jusqu\'à 4, ou aucune');
-  if (st === 'rythme') pbEl.innerHTML = pbEl.innerHTML.replace('DURÉE D\'UNE SÉANCE', 'DURÉE DE TRAVAIL (SANS L\'ÉCHAUFFEMENT)'); }; })();
+  if (st === 'rythme') { pbEl.innerHTML = pbEl.innerHTML.replace('DURÉE D\'UNE SÉANCE', 'DURÉE DE TRAVAIL (SANS L\'ÉCHAUFFEMENT)'); var nx = pbEl.querySelector('.nx'); if (nx) nx.insertAdjacentHTML('beforebegin', '<div class="card" style="margin:12px 0 0;background:#DCFCE7"><b>✓ ' + (PBT.n || 3) + ' séances par semaine · ' + (PBT.dur || 45) + ' min de travail</b><br><small style="font-weight:700">Soit environ ' + (Math.round((PBT.n || 3) * (PBT.dur || 45) / 6) / 10).toString().replace('.', ',') + ' h d\'entraînement par semaine, échauffement en plus.</small></div>'); } }; })();
 /* durée = temps de travail, échauffement à part */
 function estSess(S, m) { var t = 0; S.ex.forEach(function (z, i) { var e = z[m] || z.home; try { var pr = presc(e.p, key(S.__L, i, m)); t += (pr.nbox || 3) * (40 + (e.sec || 75)); } catch (er) { t += 3 * 110; } }); return t; }
 function sessionTimes() { var m = getMode(); ORDER.forEach(function (L) { var S = DATA[L]; if (!S || S.custom || !S.ex) return; S.__L = L; var t = estSess(S, m); S.time = '≈ ' + Math.max(15, Math.round(t / 300) * 5) + ' MIN'; delete S.__L; }); }
@@ -4530,6 +4530,22 @@ function kcalSess(L, m, cur) { var S = DATA[L]; if (!S || !S.ex || !S.ex.length)
 (function () { var bl = bilan; bilan = function () { var h = bl(); if (!LASTBILAN || !LASTBILAN.kc) return h; var kc = LASTBILAN.kc, card = '<div class="card" style="background:#FEF3C7"><div class="h3">≈ ' + kc.kcal + ' KCAL DÉPENSÉES</div><p style="margin:4px 0 0">Séance de travail d\'environ ' + kc.min + ' min (échauffement non compté). Calcul à partir de ton poids, ta taille, ton âge, ton sexe et de l\'intensité de la séance (≈ ' + kc.met + ' MET). Estimation à ± 20 %.</p></div>'; var i = h.indexOf('<div class="card">'); return i > -1 ? h.slice(0, i) + card + h.slice(i) : h + card; }; })();
 (function () { var st = sessionTimes; sessionTimes = function () { st(); var m = getMode(); ORDER.forEach(function (L) { var S = DATA[L]; if (!S || S.custom || !S.ex) return; try { var k = kcalSess(L, m, null); if (k) S.time = S.time.replace(/ · ≈ \d+ KCAL$/, '') + ' · ≈ ' + k.kcal + ' KCAL'; } catch (e) {} }); }; })();
 function weekKcal() { var wk = weekIdx(), t = 0; (ST.log || []).forEach(function (x) { if (x.v === 5 && x.kc && weekIdx(x.ts) === wk) t += x.kc; }); return t; }
+/* ---------- séance spécifique : pompes, tractions, abdos, jambes, corps entier, intense ---------- */
+function ladAt(k, m, off) { var p = prof(), ids = LADD[k], lv = Math.max(0, Math.min(3, (p[LADV[k]] | 0) + off)), i, x; for (i = lv; i >= 0; i--) { x = LIBI[ids[i]]; if (x && whOK(x, m) && equipOK(x.gear, m, x.name) && !avoidFor(x.id).length && !avoidedByUser(x.name)) return x; } return ladder(k, m); }
+var SPEC = { pompes: ['POMPES', '#EF4444'], tractions: ['TRACTIONS', '#06B6D4'], abdos: ['ABDOS', '#F59E0B'], jambes: ['SQUATS & JAMBES', '#A855F7'], full: ['CORPS ENTIER', '#FF7A1A'], intense: ['INTENSE', '#111111'] };
+function buildSpec(kind) { var m = getMode(), pk = function (id) { return LIBI[stdPick(id, m)]; }, L = [], s = 3, rest = null;
+  if (kind === 'pompes') L = [ladAt('pompes', m, 0), ladAt('pompes', m, 1), ladAt('pompes', m, -1), pk('pk'), pk('dc'), pk('ps'), pk('hb')];
+  else if (kind === 'tractions') L = [ladAt('tractions', m, 0), ladAt('tractions', m, -1), pk('sa'), pk('rt'), pk('rtp'), pk('ct'), pk('pl')];
+  else if (kind === 'abdos') L = [ladAt('abdos', m, 0), ladAt('abdos', m, -1), pk('hb'), pk('rjs'), pk('mcl'), pk('gl'), pk('pl'), pk('dbug')];
+  else if (kind === 'jambes') L = [ladAt('jambes', m, 0), pk('fa'), pk('fb'), pk('pf1'), pk('stu'), pk('m1'), pk('cmu')];
+  else if (kind === 'full') L = [ladder('tractions', m), ladder('pompes', m), ladder('jambes', m), pk('rt'), pk('pf'), ladder('abdos', m), pk('pl')];
+  else { s = 4; rest = 30; L = [pk('brp'), pk('sq'), pk('pp'), pk('mcl'), pk('ss'), pk('rt'), pk('hb')]; }
+  var seen = {}, ex = []; L.forEach(function (x) { if (!x || seen[x.id]) return; seen[x.id] = 1; var p = x.p, r = p.t === 'hold' ? (p.v || 30) : (p.r || 10); ex.push({ lib: x.id, s: Math.min(s, Math.max(s, 3)), r: r, rest: rest || x.sec || 60 }); });
+  var dur = (prog().dur || 45); ex = ex.slice(0, dur <= 30 ? 5 : dur <= 45 ? 6 : 8);
+  var C0 = customs(), old = C0.filter(function (c) { return c.id === 'p98'; })[0], obj = { id: 'p98', name: 'Séance ' + SPEC[kind][0].toLowerCase(), color: SPEC[kind][1], days: [], rec: '1', ex: ex, created: Date.now() };
+  if (old) C0[C0.indexOf(old)] = obj; else C0.push(obj); save(); buildCustoms(); return ex.length; }
+document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-spec]'); if (!b) return; try { var n = buildSpec(b.dataset.spec); toast('✓ Séance prête : ' + n + ' exercices'); go('seance-p98'); } catch (e) { toast('Séance indisponible pour le moment.'); } });
+(function () { var bh = bonusHTML; bonusHTML = function () { var r = bh(); return r + '<div class="hsec" style="padding-bottom:0"><div class="card" style="margin:0;border-left:12px solid #111"><div class="side" style="text-align:left;margin:0">SÉANCE SPÉCIFIQUE</div><p style="margin:4px 0 8px">Un jour, une envie précise ? Choisis, je te prépare la séance à ton niveau.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + Object.keys(SPEC).map(function (k) { return '<button type="button" data-spec="' + k + '" style="border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton,Impact,sans-serif;font-size:17px;min-height:54px;padding:4px">' + SPEC[k][0] + '</button>'; }).join('') + '</div></div></div>'; }; })();
 
 route();
 inviteBoot();
