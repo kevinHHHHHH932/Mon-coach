@@ -1988,7 +1988,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.03-1316';
+var APPVER = '2026.12.04-1552';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4379,6 +4379,50 @@ document.addEventListener('click', function (ev) {
     return d.innerHTML;
   };
 })();
+/* ---------- questionnaire de niveau : 1 question par écran + les 4 fondamentaux ---------- */
+var PBQ = 0, PBQLOCK = 0;
+function lvQs(g) { var f = isF(), q = [
+  ['mTrac', f ? 'À UNE BARRE DE TRACTION, TU PEUX…' : 'TRACTIONS D\'AFFILÉE, BIEN FAITES', [0, 1, 2, 3], f ? ['RIEN ENCORE', 'TENIR 10 S', '1–3 TRACTIONS', '4 ET PLUS'] : ['0', '1 À 3', '4 À 8', '9 ET PLUS']],
+  ['mPomp', f ? 'POMPES, BIEN FAITES' : 'POMPES D\'AFFILÉE, BIEN FAITES', [0, 1, 2, 3], f ? ['AUCUNE', '1–10 SUR LES GENOUX', '10+ SUR LES GENOUX', 'CLASSIQUES'] : ['0 À 5', '6 À 15', '16 À 30', '31 ET PLUS']],
+  ['mSquat', 'SQUATS D\'AFFILÉE, CUISSES PARALLÈLES AU SOL', [0, 1, 2, 3], ['0 À 10', '11 À 20', '21 À 35', '36 ET PLUS']],
+  ['mGain', 'ABDOS : GAINAGE PLANCHE, TENU SANS CREUSER LE DOS', [0, 1, 2, 3], ['MOINS DE 20 S', '20 À 45 S', '45 À 90 S', '90 S ET PLUS']]];
+  if (g.method !== 'pdc') { q.push(['exp', 'LA MUSCU AVEC CHARGES, TU CONNAIS ?', ['debut', 'moins1', 'plus1'], ['JAMAIS', 'MOINS D\'UN AN', 'PLUS D\'UN AN']]);
+    q.push(['mCurl', 'CURL BICEPS : HALTÈRE POUR 10 RÉPÉTITIONS PROPRES', [0, 1, 2, 3], f ? ['2–4 KG', '5–7 KG', '8–10 KG', '10 KG +'] : ['6 KG OU MOINS', '7 À 10 KG', '11 À 15 KG', '16 KG ET PLUS']]); }
+  return q; }
+(function () { var rp = renderPB; renderPB = function () {
+  var st = pbSteps()[PB];
+  if (st === 'prio' && PBT.focus4 === undefined) PBT.focus4 = PBT.method !== 'charges';
+  if (st !== 'niveau') { rp(); if (st === 'prio') { var chip = pbEl.querySelector('button[data-pbpr]'); if (chip && chip.parentNode) chip.parentNode.insertAdjacentHTML('beforebegin', pbOpt('data-pb="focus4|1"', !!PBT.focus4, 'LES 4 FONDAMENTAUX', 'Tractions, pompes, squats, abdos dans chaque séance, au bon niveau, pour progresser régulièrement. Séances plus homogènes.', 'recommandé poids de corps')); } return; }
+  var qs = lvQs(PBT); PBQ = Math.max(0, Math.min(PBQ, qs.length - 1)); var q = qs[PBQ], cur = PBT[q[0]], N = PBT.lieu === 'gym' ? 8 : 9;
+  var h = pbHead('TON NIVEAU', 'Question ' + (PBQ + 1) + ' sur ' + qs.length + ' · sois honnête, je te fais monter vite.') + '<div class="side" style="margin-top:14px">' + q[1] + '</div>';
+  q[2].forEach(function (v, i) { h += pbOpt('data-pb="qa|' + q[0] + '|' + v + '"', cur === v, q[3][i], ''); });
+  h += '<div class="nx" style="margin-top:10px">Pas sûr·e ? Prends la réponse la plus basse.</div>';
+  h += '<div class="pbfoot" style="display:flex;gap:8px;margin-top:auto;padding-top:16px"><button type="button" data-pb="back" style="flex:1;border:3px solid #111;border-radius:16px;background:#fff;font-weight:800;min-height:60px">← Retour</button></div>';
+  pbEl.innerHTML = '<div style="display:flex;flex-direction:column;min-height:100%;gap:4px">' + h + '</div>'; }; })();
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest && ev.target.closest('.player.on button[data-pb]'); if (!b || !pbEl || !PBT || !pbEl.contains(b)) return;
+  var q = b.dataset.pb.split('|'), st = pbSteps()[PB];
+  if (q[0] === 'focus4') { ev.stopPropagation(); PBT.focus4 = !PBT.focus4; renderPB(); return; }
+  if (q[0] === 'qa') { ev.stopPropagation(); if (PBQLOCK) return; var qs = lvQs(PBT), cur = qs[PBQ], idx = PBQ; PBT[cur[0]] = cur[0] === 'exp' ? q[2] : +q[2]; if (cur[0] === 'exp') PBT.expSet = 1; renderPB(); PBQLOCK = 1;
+    setTimeout(function () { PBQLOCK = 0; if (pbSteps()[PB] !== 'niveau' || PBQ !== idx) return; if (PBQ < qs.length - 1) PBQ++; else { PB++; PBQ = 0; } renderPB(); pbEl.scrollTop = 0; }, 220); return; }
+  if (q[0] === 'back' && st === 'niveau') { ev.stopPropagation(); if (PBQLOCK) return; if (PBQ > 0) PBQ--; else PB = Math.max(0, PB - 1); renderPB(); pbEl.scrollTop = 0; return; }
+  if (q[0] === 'next' && pbSteps()[PB + 1] === 'niveau') PBQ = 0;
+  if (q[0] === 'back' && pbSteps()[PB - 1] === 'niveau') PBQ = lvQs(PBT).length - 1;
+}, true);
+(function () { var sb = startBuilder; startBuilder = function () { PBQ = 0; PBQLOCK = 0; sb(); }; })();
+/* moteur : 1 exercice de chaque famille dans CHAQUE séance, au niveau de la personne */
+var LADD = { tractions: ['tn', 'te', 'tp', 'ts'], pompes: ['pi', 'pp', 'ppp', 'pa'], jambes: ['sqc', 'sq', 'fb', 'pa1'], abdos: ['rbs', 'hb', 'rg', 'rj'] }, LADV = { tractions: 'mTrac', pompes: 'mPomp', jambes: 'mSquat', abdos: 'mGain' };
+function ladder(k, m) { var p = prof(), ids = LADD[k], lv = Math.max(0, Math.min(3, p[LADV[k]] | 0)), i, x;
+  for (i = lv; i >= 0; i--) { x = LIBI[ids[i]]; if (x && whOK(x, m) && equipOK(x.gear, m, x.name) && !avoidFor(x.id).length && !avoidedByUser(x.name)) return x; }
+  for (i = lv; i >= 0; i--) { x = LIBI[ids[i]]; if (x && x.where.indexOf('h') > -1 && equipOK(x.gear, 'home', x.name) && !avoidFor(x.id).length && !avoidedByUser(x.name)) return x; }
+  return null; }
+(function () { var ape = applyProgExtras; applyProgExtras = function () { ape(); var g = prog(); if (!g || !g.focus4 || !g.split) return; var maxEx = g.dur <= 30 ? 5 : g.dur <= 45 ? 6 : 8, GR = ['dosv', 'pecs', 'quads', 'abdos'];
+  ORDER.forEach(function (L) { var S = DATA[L]; if (!S || S.custom || !S.ex) return; var main = [];
+    ['tractions', 'pompes', 'jambes', 'abdos'].forEach(function (k) { var hp = ladder(k, 'home'), gp = ladder(k, 'gym') || hp; if (!hp) return; var o = { home: libEx(hp), gym: libEx(gp || hp) }; o.home.prio = 'fond'; o.gym.prio = 'fond'; main.push(o); });
+    if (main.length < 3) return;
+    var rest = S.ex.filter(function (z) { return GR.indexOf(slotGrp(z.home.name)) < 0; });
+    S.ex = main.concat(rest).slice(0, Math.max(maxEx, main.length)); });
+  sessionTimes(); }; })();
 
 route();
 inviteBoot();
