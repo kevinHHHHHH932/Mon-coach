@@ -1736,7 +1736,7 @@ var TABS = [['', '●', 'AUJOURD\'HUI'], ['seances', '▲', 'SÉANCES'], ['repas
 function tabOf(r) { if (r === 'suivi' || r === 'profil') return r === 'suivi' ? 'suivi' : ''; if (r === 'repas' || r === 'courses' || r === 'assiette') return 'repas'; if (r === 'bienetre' || r === 'mobilite' || r === 'soir') return 'bienetre'; if (r === 'seances' || r === 'biblio' || /^seance-|^fiche-|^objectifs|^bilan/.test(r)) return 'seances'; return ''; }
 function renderNav(r) { var t = tabOf(r); document.getElementById('nav').innerHTML = TABS.map(function (x) { return '<button type="button" data-go="' + x[0] + '" class="' + (t === x[0] ? 'on' : '') + '" aria-current="' + (t === x[0] ? 'page' : 'false') + '"><span aria-hidden="true">' + x[1] + '</span>' + x[2] + '</button>'; }).join(''); }
 function route() { stdFresh(); swapsFresh(); buildCustoms(); setTimeout(function () { if (typeof fillPhotos === 'function') fillPhotos(); }, 0);
-  var r = (location.hash || '').replace('#', ''), mm = r.match(/^seance-([a-ehjft]|p\d+)$/); if (mm && !DATA[mm[1].toUpperCase()]) mm = null;
+  var r = (location.hash || '').replace('#', ''), mm = r.match(/^seance-([a-ehjftrpk]|p\d+)$/); if (mm && !DATA[mm[1].toUpperCase()]) mm = null;
   document.body.classList.toggle('night', r === 'soir');
   if (mm) app.innerHTML = seance(mm[1].toUpperCase());
   else if (r === 'bilan') app.innerHTML = bilan();
@@ -1988,7 +1988,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.04-1621';
+var APPVER = '2026.12.04-1629';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4546,6 +4546,17 @@ function buildSpec(kind) { var m = getMode(), pk = function (id) { return LIBI[s
   if (old) C0[C0.indexOf(old)] = obj; else C0.push(obj); save(); buildCustoms(); return ex.length; }
 document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('button[data-spec]'); if (!b) return; try { var n = buildSpec(b.dataset.spec); toast('✓ Séance prête : ' + n + ' exercices'); go('seance-p98'); } catch (e) { toast('Séance indisponible pour le moment.'); } });
 (function () { var bh = bonusHTML; bonusHTML = function () { var r = bh(); return r + '<div class="hsec" style="padding-bottom:0"><div class="card" style="margin:0;border-left:12px solid #111"><div class="side" style="text-align:left;margin:0">SÉANCE SPÉCIFIQUE</div><p style="margin:4px 0 8px">Un jour, une envie précise ? Choisis, je te prépare la séance à ton niveau.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + Object.keys(SPEC).map(function (k) { return '<button type="button" data-spec="' + k + '" style="border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton,Impact,sans-serif;font-size:17px;min-height:54px;padding:4px">' + SPEC[k][0] + '</button>'; }).join('') + '</div></div></div>'; }; })();
+/* ---------- salle ou maison ? demandé une fois par jour au lancement d'une séance ---------- */
+var LIEUQ = null, LIEUSKIP = 0;
+function lieuNeeded() { var g = prog(); if (ST.lieuDay && ST.lieuDay.d === today()) return false; return !(g.lieu === 'home' && g.method === 'pdc'); }
+function lieuSheet(el) { LIEUQ = el; var d = document.getElementById('lieuq'); if (d) d.remove(); d = document.createElement('div'); d.id = 'lieuq'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Où t\'entraînes-tu ?'); d.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = '<div style="width:100%;max-width:520px;background:#fff;border:3px solid #111;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box"><div class="d" style="font-size:26px;text-align:center">TU T\'ENTRAÎNES OÙ ?</div><p style="text-align:center;margin:4px 0 10px;font-weight:600">Je prépare la séance avec le bon matériel.</p>'
+    + ['gym', 'home'].map(function (m) { var on = getMode() === m; return '<button type="button" data-lieuq="' + m + '" style="width:100%;margin-top:10px;border:3px solid #111;border-radius:16px;background:' + (on ? '#FACC15' : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:24px;min-height:68px;box-shadow:3px 3px 0 #111">' + (m === 'gym' ? 'EN SALLE' : 'À LA MAISON') + '</button>'; }).join('')
+    + '<button type="button" data-lieuq="x" style="width:100%;margin-top:10px;border:0;background:none;font-weight:800;text-decoration:underline;min-height:44px">Annuler</button></div>'; document.body.appendChild(d); }
+document.addEventListener('click', function (ev) { var q = ev.target.closest && ev.target.closest('button[data-lieuq]');
+  if (q) { ev.stopPropagation(); var d = document.getElementById('lieuq'); if (d) d.remove(); var el = LIEUQ; LIEUQ = null; if (q.dataset.lieuq === 'x' || !el) return; ST.mode = q.dataset.lieuq; ST.lieuDay = { d: today(), m: ST.mode }; save(); LIEUSKIP = 1; try { el.click(); } finally { LIEUSKIP = 0; } if (!el.isConnected) return; route(); return; }
+  if (LIEUSKIP || !ST || !ST.prog) return; var t = ev.target.closest && ev.target.closest('.trow[data-startrun],.trow[data-go^="seance-"],button[data-run],[data-go^="seance-"].tile'); if (!t || document.querySelector('.player.on')) return; if (!lieuNeeded()) return;
+  ev.stopPropagation(); ev.preventDefault(); lieuSheet(t); }, true);
 
 route();
 inviteBoot();
