@@ -1992,7 +1992,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.07-0920';
+var APPVER = '2026.12.09-0903';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4558,7 +4558,7 @@ function lieuSheet(el) { LIEUQ = el; var d = document.getElementById('lieuq'); i
     + ['gym', 'home'].map(function (m) { var on = getMode() === m; return '<button type="button" data-lieuq="' + m + '" style="width:100%;margin-top:10px;border:3px solid #111;border-radius:16px;background:' + (on ? '#FACC15' : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:24px;min-height:68px;box-shadow:3px 3px 0 #111">' + (m === 'gym' ? 'EN SALLE' : 'À LA MAISON') + '</button>'; }).join('')
     + '<button type="button" data-lieuq="x" style="width:100%;margin-top:10px;border:0;background:none;font-weight:800;text-decoration:underline;min-height:44px">Annuler</button></div>'; document.body.appendChild(d); }
 document.addEventListener('click', function (ev) { var q = ev.target.closest && ev.target.closest('button[data-lieuq]');
-  if (q) { ev.stopPropagation(); var d = document.getElementById('lieuq'); if (d) d.remove(); var el = LIEUQ; LIEUQ = null; if (q.dataset.lieuq === 'x' || !el) return; ST.mode = q.dataset.lieuq; ST.lieuDay = { d: today(), m: ST.mode }; save(); LIEUSKIP = 1; try { el.click(); } finally { LIEUSKIP = 0; } if (!el.isConnected) return; route(); return; }
+  if (q) { ev.stopPropagation(); var d = document.getElementById('lieuq'); if (d) d.remove(); var el = LIEUQ; LIEUQ = null; if (q.dataset.lieuq === 'x' || !el) return; ST.mode = q.dataset.lieuq; ST.lieuDay = { d: today(), m: ST.mode }; save(); LIEUSKIP = 1; try { el.click(); } finally { LIEUSKIP = 0; } var Ls = el.dataset && (el.dataset.startrun || el.dataset.run); if (Ls && !document.querySelector('.player.on [data-rq]') && typeof startRun === 'function') { try { startRun(Ls); } catch (e) {} } if (!document.querySelector('.player.on') && el.isConnected) route(); return; }
   if (LIEUSKIP || !ST || !ST.prog) return; var t = ev.target.closest && ev.target.closest('.trow[data-startrun],.trow[data-go^="seance-"],button[data-run],[data-go^="seance-"].tile'); if (!t || document.querySelector('.player.on')) return; if (!lieuNeeded()) return;
   ev.stopPropagation(); ev.preventDefault(); lieuSheet(t); }, true);
 /* rangées de choix : coche visible sur la réponse sélectionnée */
@@ -4598,6 +4598,39 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
 document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'adq' && AD) { AD.q = ev.target.value; var l = document.getElementById('adlist'); if (l) l.innerHTML = addListHTML(); } });
 (function () { var os = openSwap; openSwap = function (L, i, m) { var Z = DATA[L] && DATA[L].ex[+i]; if (Z && (Z.home.added || Z.gym.added)) { if (confirm('Retirer « ' + (Z[m] || Z.home).name + ' » de ta séance ?')) { var S = DATA[L], a = ST.addx && ST.addx[L]; if (a) { var j = +i - (S.ex.length - a.ids.length); if (j >= 0 && j < a.ids.length) a.ids.splice(j, 1); } applySwaps(); save(); route(); } return; }
   if (Z && DATA[L].custom) { toast('Pour modifier une séance perso, utilise « Modifier ma séance ».'); return; } os(L, i, m); }; })();
+
+/* ===== Temps de repos réglable ===== */
+(function () {
+  function fm(n) { n = Math.max(0, Math.round(n)); return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); }
+  var _sl = setLeft;
+  setLeft = function (n) {
+    if (RN && RN.phase === 'rest' && DATA[RN.L] && !DATA[RN.L].circuit && ST.restSec && n >= 20 && n <= 300) n = ST.restSec;
+    _sl(n); if (RN && RN.phase === 'rest') RN.restTot = n;
+  };
+  var _rr = renderRun;
+  renderRun = function () {
+    _rr();
+    if (!RN || RN.phase !== 'rest' || !rnEl || (DATA[RN.L] && DATA[RN.L].circuit)) return;
+    var b = function (d) { return '<button type="button" data-rr="' + d + '" style="flex:1;min-height:52px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton,Impact,sans-serif;font-size:20px;box-shadow:3px 3px 0 #111">' + (d > 0 ? '+' : '−') + Math.abs(d) + ' s</button>'; };
+    rnEl.insertAdjacentHTML('beforeend', '<div style="margin:12px 0 0"><div style="display:flex;gap:8px">' + b(-30) + b(-15) + b(15) + b(30) + '</div>'
+      + '<button type="button" data-rr="keep" style="width:100%;margin-top:8px;min-height:46px;border:2px dashed #111;border-radius:14px;background:none;font-weight:800">' + (ST.restSec ? 'Repos réglé à ' + fm(ST.restSec) + ' · garder ' + fm(RN.restTot || RN.left) + ' à la place' : 'Garder ' + fm(RN.restTot || RN.left) + ' comme repos par défaut') + '</button></div>');
+  };
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-rr]'); if (!t || !RN) return; ev.stopPropagation();
+    var v = t.dataset.rr;
+    if (v === 'keep') { ST.restSec = Math.max(10, Math.round(RN.restTot || RN.left)); save(); renderRun(); return; }
+    var d = +v, nl = Math.max(3, RN.left + d); d = nl - RN.left; RN.left = nl; RN.end += d * 1000; RN.restTot = (RN.restTot || 0) + d; renderRun();
+  }, true);
+  var _pf = profil;
+  profil = function () {
+    return _pf() + '<div class="sec" style="padding:12px 16px"><div style="border:3px solid #111;border-radius:16px;background:#fff;padding:12px 14px"><b class="d" style="font-size:22px">TEMPS DE REPOS ENTRE SÉRIES</b><p style="margin:4px 0 8px;font-weight:600">' + (ST.restSec ? 'Fixé à ' + fm(ST.restSec) + ' pour toutes les séries.' : 'Automatique (adapté à chaque exercice).') + ' Tu peux aussi l\'ajuster pendant le repos.</p>'
+      + '<div style="display:flex;gap:8px"><button type="button" data-rs="-15" style="flex:1;min-height:52px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton,Impact,sans-serif;font-size:22px">−15 s</button><button type="button" data-rs="15" style="flex:1;min-height:52px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton,Impact,sans-serif;font-size:22px">+15 s</button><button type="button" data-rs="0" style="flex:1;min-height:52px;border:3px solid #111;border-radius:14px;background:#fff;font-weight:800">Auto</button></div></div></div>';
+  };
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-rs]'); if (!t) return; ev.stopPropagation();
+    var d = +t.dataset.rs; if (d === 0) delete ST.restSec; else ST.restSec = Math.min(300, Math.max(15, (ST.restSec || 90) + d)); save(); route();
+  }, true);
+})();
 
 route();
 inviteBoot();
