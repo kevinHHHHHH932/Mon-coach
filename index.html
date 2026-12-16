@@ -1992,7 +1992,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.09-0903';
+var APPVER = '2026.12.16-1712';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4630,6 +4630,283 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
     var t = ev.target.closest && ev.target.closest('[data-rs]'); if (!t) return; ev.stopPropagation();
     var d = +t.dataset.rs; if (d === 0) delete ST.restSec; else ST.restSec = Math.min(300, Math.max(15, (ST.restSec || 90) + d)); save(); route();
   }, true);
+})();
+/* ================= CROSSFIT : WOD guidés à la maison, adaptés au niveau ================= */
+(function () {
+  var COL = '#FF5A1F', INK = '#111', YEL = '#FACC15';
+  var WR = null, WEL = null, WS = null, WGEN = null;
+  (function () { var st = document.createElement('style'); st.textContent = '.wodp .wt{background:var(--sand,#F5F1E8);border-radius:10px;overflow:hidden;display:flex;align-items:center}.wodp .wt svg{width:100%;height:auto;display:block}'; document.head.appendChild(st); })();
+  function lvl(k) { var p = prof() || {}; var v = p[k]; v = v == null ? 1 : +v; return Math.max(0, Math.min(3, v | 0)); }
+  function fm(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function gear() { var g = ST.wodGear; if (!g) g = { barre: 1, dips: 1, romaine: 1, corde: 1, elas: 1 }; return g; }
+  function mul() { var m = +ST.wodMul; return m > 0.5 && m < 1.6 ? m : 1; }
+
+  /* ---------- pictogrammes maison (même style que les autres) ---------- */
+  function limb(pts, w, c) { var s = pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '); return '<polyline points="' + s + '" fill="none" stroke="#fff" stroke-width="' + (w + 3.5) + '" stroke-linecap="round" stroke-linejoin="round"/><polyline points="' + s + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function pose(P, extra) { var c = '#A3A3A3'; return '<line x1="2" y1="133" x2="108" y2="133" stroke="#D6D3CB" stroke-width="3" stroke-linecap="round"/>' + (extra && extra.back || '')
+    + limb([P.sh, P.hip], 15, c) + limb([P.hip, P.k1, P.f1], 8.5, c) + limb([P.hip, P.k2, P.f2], 8.5, c) + '<circle cx="' + P.head[0] + '" cy="' + P.head[1] + '" r="8.5" fill="' + c + '"/>' + limb([P.sh, P.e1, P.h1], 7, c) + limb([P.sh, P.e2, P.h2], 7, c) + (extra && extra.front || ''); }
+  function two(A, B, ea, eb) { return '<svg viewBox="0 0 240 145" width="300" height="181" role="img" aria-label="Position de départ puis position d\'arrivée"><g>' + pose(A, ea) + '</g><path d="M108 72 L128 72 M121 64 L129 72 L121 80" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(130,0)">' + pose(B, eb) + '</g></svg>'; }
+  var SV = {
+    jr: two({ head: [54, 34], sh: [54, 47], hip: [54, 85], e1: [36, 64], h1: [28, 80], e2: [72, 64], h2: [80, 80], k1: [50, 108], f1: [49, 131], k2: [58, 108], f2: [59, 131] },
+      { head: [54, 20], sh: [54, 33], hip: [54, 71], e1: [36, 50], h1: [28, 66], e2: [72, 50], h2: [80, 66], k1: [49, 92], f1: [48, 110], k2: [59, 92], f2: [60, 110] },
+      { front: '<path d="M28 80 C 12 152, 96 152, 80 80" fill="none" stroke="' + COL + '" stroke-width="3"/>' },
+      { front: '<path d="M28 66 C 10 0, 98 0, 80 66" fill="none" stroke="' + COL + '" stroke-width="3"/>' }),
+    jj: two({ head: [54, 34], sh: [54, 47], hip: [54, 85], e1: [46, 64], h1: [44, 82], e2: [62, 64], h2: [64, 82], k1: [52, 108], f1: [51, 131], k2: [56, 108], f2: [57, 131] },
+      { head: [54, 34], sh: [54, 47], hip: [54, 85], e1: [36, 40], h1: [28, 18], e2: [72, 40], h2: [80, 18], k1: [42, 108], f1: [30, 131], k2: [66, 108], f2: [78, 131] })
+  };
+
+  /* ---------- mouvements, au niveau de la personne ---------- */
+  /* tables indexées par niveau 0..3 */
+  var T = {
+    pull: { lv: 'mTrac', ids: ['tn', 'te', 'tp', 'ts'], reps: [3, 4, 5, 6], spr: 4 },
+    push: { lv: 'mPomp', ids: ['pi', 'pp', 'pp', 'ppp'], reps: [6, 8, 10, 12], spr: 2.5 },
+    legs: { lv: 'mSquat', ids: ['sqc', 'sq', 'sq', 'ss'], reps: [10, 15, 20, 20], spr: 1.8 },
+    core: { lv: 'mGain', ids: ['cr', 'rjs', 'rg', 'rj'], reps: [10, 12, 8, 8], spr: 2.2 },
+    burpee: { lv: 'mSquat', ids: ['brp', 'brp', 'brp', 'brp'], reps: [3, 5, 7, 9], spr: 4 },
+    climb: { lv: 'mGain', ids: ['mcl', 'mcl', 'mcl', 'mcl'], reps: [16, 20, 30, 40], spr: 1.2 },
+    lunge: { lv: 'mSquat', ids: ['fa', 'fa', 'fa', 'fa'], reps: [10, 14, 18, 22], spr: 2 },
+    dip: { lv: 'mPomp', ids: ['dbc', 'db', 'db', 'db'], reps: [5, 5, 7, 10], spr: 3.5 },
+    rope: { lv: 'mSquat', ids: ['jr', 'jr', 'jr', 'jr'], reps: [30, 40, 50, 60], spr: 0.6 },
+    jack: { lv: 'mGain', ids: ['jj', 'jj', 'jj', 'jj'], reps: [20, 30, 40, 50], spr: 0.8 }
+  };
+  var OWN = { jr: { name: 'CORDE À SAUTER', unit: 'sauts', tip: 'Petits sauts, poignets qui tournent, genoux souples. Pas de corde ? Mime le geste.' }, jj: { name: 'JUMPING JACKS', unit: '', tip: 'Saute jambes écartées, bras au-dessus de la tête, puis reviens pieds joints.' } };
+  function unitOf(id) { return id === 'mcl' ? 'mouvements' : (OWN[id] && OWN[id].unit) || ''; }
+  function nameOf(id) { return OWN[id] ? OWN[id].name : (LIBI[id] ? LIBI[id].name : id); }
+  function svgOf(id) { return SV[id] || (LIBI[id] && LIBI[id].svgs ? LIBI[id].svgs[0] : ''); }
+  function tipOf(id) { return OWN[id] ? OWN[id].tip : (LIBI[id] && (LIBI[id].tip || LIBI[id].memo)) || ''; }
+  /* choisit le mouvement selon le matériel */
+  function mv(kind, f) {
+    var g = gear(), t = T[kind], L = lvl(t.lv), id = t.ids[L], k = kind;
+    if (kind === 'pull' && !g.barre) { if (g.elas) { id = 'rowe'; } else { id = 'rt'; } }
+    if (kind === 'core' && (id === 'rg' || id === 'rj') && !(g.barre || g.romaine)) id = 'rjs';
+    if (kind === 'dip' && !g.dips) id = 'dbc';
+    if (kind === 'rope' && !g.corde) { k = 'jack'; id = 'jj'; }
+    var reps = (kind === 'pull' && !g.barre) ? [8, 10, 12, 14][L] : (k === 'jack' && kind === 'rope' ? T.jack.reps[lvl(T.jack.lv)] : t.reps[L]);
+    var r = Math.max(2, Math.round(reps * (f || 1) * mul()));
+    return { k: k, id: id, name: nameOf(id), reps: r, unit: unitOf(id), spr: T[k].spr };
+  }
+  function pickMix(dur) {
+    var g = gear(), a = [mv(g.barre || g.elas ? 'pull' : 'burpee'), mv('push'), mv('legs')];
+    if (dur >= 20) a.push(mv('core')); return a;
+  }
+  function est(list, sec) { var rt = 15; list.forEach(function (m) { rt += m.reps * m.spr; }); return [Math.max(1, Math.floor(sec / (rt * 1.6))), Math.max(2, Math.ceil(sec / (rt * 1.15)))]; }
+
+  /* ---------- générateurs ---------- */
+  var FMT = {
+    decouverte: { n: 'DÉCOUVERTE', d: '12 min · AMRAP · 3 mouvements', c: '#FACC15' },
+    surprise: { n: 'SURPRENDS-MOI', d: 'Un WOD au hasard, à ton niveau', c: '#fff' },
+    amrap: { n: 'AMRAP', d: 'Un maximum de tours dans le temps imparti', c: '#fff' },
+    emom: { n: 'EMOM', d: 'Un exercice chaque minute, repos = le temps qui reste', c: '#fff' },
+    fortime: { n: 'FOR TIME', d: 'Un travail fixé, le plus vite possible', c: '#fff' },
+    tabata: { n: 'TABATA', d: '20 s d\'effort / 10 s de repos, ×8 par bloc', c: '#fff' },
+    cindy: { n: 'CINDY', d: 'Classique · 20 min · tractions, pompes, squats', c: '#fff' },
+    barbara: { n: 'BARBARA', d: 'Classique · 5 tours, 3 min de repos entre', c: '#fff' },
+    chelsea: { n: 'CHELSEA', d: 'Classique · EMOM 20 · tractions, pompes, squats', c: '#fff' },
+    angie: { n: 'ANGIE', d: 'Classique · tout enchaîner, le plus vite possible', c: '#fff' }
+  };
+  var ORDERF = ['decouverte', 'surprise', 'amrap', 'emom', 'fortime', 'tabata', 'cindy', 'barbara', 'chelsea', 'angie'];
+  var FIXED = { decouverte: 12, cindy: 20, barbara: 0, chelsea: 20, angie: 0 };
+  function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function gen(fk, dur) {
+    var g = gear();
+    if (fk === 'surprise') { var last = (ST.wods || []).slice(-1)[0]; var c = ['amrap', 'emom', 'fortime', 'tabata'].filter(function (x) { return !last || last.fmt !== x; }); fk = rnd(c); }
+    var W = { fk: fk, fmt: fk, dur: dur, warm: warmPlan(), key: '' };
+    if (fk === 'decouverte') { W.fmt = 'amrap'; W.name = 'DÉCOUVERTE'; W.cap = 720; W.list = [mv('pull', 0.8), mv('push', 0.8), mv('legs', 0.8)]; W.desc = 'AMRAP 12 min : enchaîne les 3 mouvements, tour après tour. Rythme régulier à 70–80 % de ton effort : le but est de découvrir, pas de battre un score.'; W.discover = 1; }
+    else if (fk === 'cindy') { W.fmt = 'amrap'; W.name = 'CINDY'; W.cap = 1200; W.list = [mv('pull', 1), mv('push', 1.25), mv('legs', 1.5)]; W.desc = 'Le classique : AMRAP 20 min. Les répétitions sont réglées sur ton niveau (l\'original : 5 / 10 / 15).'; }
+    else if (fk === 'amrap') { W.name = 'AMRAP ' + dur + ' MIN'; W.cap = dur * 60; W.list = pickMix(dur); W.desc = 'AMRAP ' + dur + ' min : un maximum de tours. Gère ton rythme, ne pars pas trop vite.'; }
+    else if (fk === 'emom' || fk === 'chelsea') {
+      W.fmt = 'emom'; var M = fk === 'chelsea' ? 20 : dur;
+      if (fk === 'chelsea') { W.name = 'CHELSEA'; W.perMin = [mv('pull', 1), mv('push', 1.2), mv('legs', 1.5)]; W.desc = 'Chaque minute : les 3 mouvements. Termine avant la fin de la minute, le temps restant est ton repos.'; }
+      else { W.name = 'EMOM ' + dur + ' MIN'; var cyc = [mv('pull', 1.1), mv('push', 1.4), mv(g.corde ? 'rope' : 'burpee', 1), mv('core', 1.2)]; if (dur % 4) cyc = cyc.slice(0, 3); W.cyc = cyc; W.desc = 'Chaque minute, un exercice. Tu le finis, le temps restant est ton repos. ' + (cyc.length) + ' exercices en rotation.'; }
+      W.M = M;
+    }
+    else if (fk === 'fortime') { W.name = 'FOR TIME'; var R = dur <= 10 ? 3 : dur <= 15 ? 4 : 5; W.rounds = R; W.cap = (dur + 5) * 60; W.list = [mv('legs', 1), mv('push', 1), mv('core', 1), mv(g.barre || g.elas ? 'pull' : 'burpee', 1)]; W.desc = R + ' tours, le plus vite possible. Temps limite : ' + (dur + 5) + ' min.'; }
+    else if (fk === 'barbara') { W.fmt = 'fortime'; W.name = 'BARBARA'; W.rounds = 5; W.restR = 180; W.cap = 3600; var p = mv('pull', 1.5), q = mv('push', 2), s = mv('core', 2.5), l = mv('legs', 2.5); W.list = [p, q, s, l]; W.desc = '5 tours. 3 min de repos entre chaque tour (le chrono s\'arrête). Reps réglées sur ton niveau.'; }
+    else if (fk === 'angie') { W.fmt = 'fortime'; W.name = 'ANGIE'; W.rounds = 1; W.cap = 2400; var L = [lvl('mTrac'), lvl('mPomp'), lvl('mGain'), lvl('mSquat')], k = [0.2, 0.35, 0.6, 1], A = mv('pull', 1), B = mv('push', 1), C = mv('core', 1), D = mv('legs', 1); A.reps = Math.round(100 * k[L[0]] * 0.5 * mul()); B.reps = Math.round(100 * k[L[1]] * mul()); C.reps = Math.round(100 * k[L[2]] * mul()); D.reps = Math.round(100 * k[L[3]] * mul()); W.list = [A, B, C, D]; W.desc = 'Un seul tour géant : tout enchaîner dans l\'ordre, en fractionnant comme tu veux. Reps réglées sur ton niveau (l\'original : 100 de chaque).'; }
+    else if (fk === 'tabata') {
+      var B2 = Math.max(2, Math.min(5, Math.floor(dur / 5))), pool = [mv(g.corde ? 'rope' : 'jack', 1), mv('legs', 1), mv('push', 1), mv('core', 1), mv('burpee', 1)], bl = [];
+      for (var i = 0; i < B2; i++) bl.push(pool[i % pool.length]); W.name = 'TABATA ' + (B2 * 5 - 1) + ' MIN'; W.blocks = bl; W.desc = B2 + ' blocs : 8 × (20 s d\'effort + 10 s de repos), 1 min de repos entre les blocs. Vas-y à fond sur les 20 s.';
+    }
+    if (W.fmt === 'amrap') { W.hint = est(W.list, W.cap); W.tot = W.cap; }
+    if (W.fmt === 'emom') W.tot = W.M * 60;
+    if (W.fmt === 'fortime') { var rt = 15; W.list.forEach(function (m) { rt += m.reps * m.spr; }); W.tot = Math.round((rt * W.rounds * 1.3 + (W.restR || 0) * (W.rounds - 1)) / 300) * 300; W.hint = null; }
+    if (W.fmt === 'tabata') W.tot = W.blocks.length * 240 + (W.blocks.length - 1) * 60;
+    W.key = W.name + '|' + (W.cap || W.M || W.blocks.length);
+    return W;
+  }
+  function warmPlan() { var g = gear(), a = [['jog', '2 min', 120], ['shc', '10 / bras', 40], ['hip', '5 / jambe', 45], ['sq', '10 lents', 60], ['pu', '6 faciles', 40]]; if (g.barre) a.push(['hang', '2 × 20 s', 60]); a.push(['mcl', '20 s', 30]); return a.map(function (z) { var M = WARM_MOVES[z[0]]; return { k: z[0], t: M.t, dose: z[1], d: z[2], cue: M.cue, svg: WSVG[z[0]] || '' }; }); }
+  var COOL = [['shc', 'CERCLES D\'ÉPAULES LENTS', 30, 'Respire profondément, laisse les épaules retomber.'], ['cc', 'CHAT-VACHE', 40, 'Mouvement lent, au rythme de la respiration.'], ['hip', 'CERCLES DE HANCHE', 40, 'Grands cercles, sans forcer.'], ['sq', 'SQUAT PROFOND, TENU', 40, 'Pieds écartés, talons au sol, pousse les genoux avec les coudes.']];
+  function coolPlan() { var a = COOL.map(function (z) { return { k: z[0], t: z[1], d: z[2], dose: '', cue: z[3], svg: WSVG[z[0]] || '' }; }); if (gear().barre) a.splice(2, 0, { k: 'hang', t: 'SUSPENSION RELÂCHÉE', d: 30, dose: '', cue: 'Accroché à la barre, laisse le dos s\'étirer.', svg: WSVG.hang || '' }); return a; }
+
+  /* ---------- utilitaires d'affichage ---------- */
+  function mvLine(m, big) { return '<div style="display:grid;grid-template-columns:' + (big ? '170px' : '120px') + ' 1fr;gap:10px;align-items:center;padding:8px 0;border-top:2px dotted #D1D5DB"><div class="wt">' + svgOf(m.id) + '</div><div><div class="d" style="font-size:' + (big ? '30px' : '24px') + ';color:' + COL + ';line-height:1">' + m.reps + (m.unit ? ' ' + esc(m.unit) : ' ×') + '</div><div style="font-weight:800;line-height:1.1">' + esc(m.name) + '</div></div></div>'; }
+  function btn(d, txt, bg, ex) { return '<button type="button" data-wod="' + d + '" style="width:100%;margin-top:10px;border:3px solid ' + INK + ';border-radius:16px;background:' + (bg || INK) + ';color:' + (bg && bg !== INK ? INK : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:22px;min-height:60px;padding:10px;box-shadow:3px 3px 0 ' + INK + ';' + (ex || '') + '">' + txt + '</button>'; }
+  function head(title, bar) { return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div class="side" style="text-align:left;margin:0">🔥 CROSSFIT · ' + esc(title) + '</div><button type="button" data-wod="quit" style="border:2px solid #111;border-radius:99px;background:#fff;font-weight:800;padding:6px 12px;min-height:40px">✕ Quitter</button></div>' + (bar != null ? '<div class="bar" style="margin-top:8px"><div style="width:' + bar + '%;background:' + COL + '"></div></div>' : ''); }
+  function build() { if (WEL) return; WEL = document.createElement('div'); WEL.className = 'player wodp'; WEL.id = 'wodp'; WEL.setAttribute('role', 'dialog'); WEL.setAttribute('aria-label', 'CrossFit'); WEL.style.overflowY = 'auto'; document.body.appendChild(WEL); }
+  function show(h) { build(); WEL.innerHTML = h; WEL.classList.add('on'); document.body.style.overflow = 'hidden'; }
+  function close() { if (WR && WR.tid) clearInterval(WR.tid); WR = null; WGEN = null; if (WEL) WEL.classList.remove('on'); document.body.style.overflow = ''; try { releaseAwake(); } catch (e) {} }
+
+  /* ---------- écran de réglage + aperçu ---------- */
+  function setupHTML() {
+    var s = WS, h = head('CHOISIS TON WOD'), g = gear();
+    h += '<div class="d" style="font-size:30px;margin-top:10px">CROSSFIT À LA MAISON</div><p style="margin:2px 0 6px;font-weight:600">Guidé de A à Z, avec les reps réglées sur <b>ton niveau</b>.</p>';
+    h += '<div class="side" style="text-align:left;margin-top:8px">1 · FORMAT</div>';
+    ORDERF.forEach(function (k) { var f = FMT[k], on = s.fmt === k; h += '<button type="button" data-wod="fmt|' + k + '" style="display:block;width:100%;text-align:left;margin-top:8px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';padding:10px 12px;min-height:56px;' + (on ? 'box-shadow:0 0 0 4px ' + COL + ';' : 'box-shadow:2px 2px 0 ' + INK + ';') + '"><span class="d" style="font-size:22px">' + (on ? '✓ ' : '') + f.n + (k === 'decouverte' ? ' · POUR COMMENCER' : '') + '</span><span style="display:block;font-weight:600;font-size:14px">' + f.d + '</span></button>'; });
+    if (FIXED[s.fmt] == null) {
+      h += '<div class="side" style="text-align:left;margin-top:14px">2 · DURÉE DU WOD (sans échauffement)</div><div style="display:flex;gap:8px;margin-top:8px">' + [10, 15, 20, 30].map(function (d) { var on = s.dur === d; return '<button type="button" data-wod="dur|' + d + '" style="flex:1;min-height:54px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:22px;' + (on ? 'box-shadow:0 0 0 4px ' + COL + ';' : '') + '">' + (on ? '✓ ' : '') + d + '\'</button>'; }).join('') + '</div>';
+    }
+    h += '<div class="side" style="text-align:left;margin-top:14px">3 · MATÉRIEL À LA MAISON</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">';
+    [['barre', 'Barre de traction'], ['dips', 'Barre de dips'], ['romaine', 'Chaise romaine'], ['corde', 'Corde à sauter'], ['elas', 'Élastiques']].forEach(function (z) { var on = !!g[z[0]]; h += '<button type="button" data-wod="gear|' + z[0] + '" style="min-height:52px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';font-weight:800;' + (on ? 'box-shadow:0 0 0 3px ' + COL + ';' : '') + '">' + (on ? '✓ ' : '') + z[1] + '</button>'; });
+    h += '</div>' + btn('gen', 'VOIR MON WOD →', COL, 'margin-top:16px;color:#fff');
+    return h;
+  }
+  function previewHTML() {
+    var W = WGEN, h = head(W.name);
+    h += '<div class="d" style="font-size:36px;margin-top:10px;line-height:1">' + esc(W.name) + '</div><div style="font-weight:800;color:' + COL + ';letter-spacing:.08em">' + ({ amrap: 'AMRAP', emom: 'EMOM', fortime: 'FOR TIME', tabata: 'TABATA' })[W.fmt] + ' · ≈ ' + Math.round(W.tot / 60) + ' MIN + ÉCHAUFFEMENT 6 MIN</div><p style="margin:6px 0;font-weight:600">' + esc(W.desc) + '</p>';
+    h += '<div style="border:3px solid ' + INK + ';border-radius:16px;background:#fff;padding:4px 12px;margin-top:6px">';
+    if (W.fmt === 'amrap') { h += '<div class="side" style="text-align:left;margin:8px 0 0">À CHAQUE TOUR</div>' + W.list.map(function (m) { return mvLine(m); }).join(''); }
+    else if (W.fmt === 'fortime') { h += '<div class="side" style="text-align:left;margin:8px 0 0">' + (W.rounds > 1 ? W.rounds + ' TOURS DE' : 'DANS L\'ORDRE') + '</div>' + W.list.map(function (m) { return mvLine(m); }).join(''); }
+    else if (W.fmt === 'emom') { var C = W.perMin || W.cyc; h += '<div class="side" style="text-align:left;margin:8px 0 0">' + (W.perMin ? 'CHAQUE MINUTE (' + W.M + ' MIN)' : 'ROTATION · ' + W.M + ' MINUTES') + '</div>' + C.map(function (m, i) { return (W.perMin ? '' : '<div style="font-weight:800;font-size:12px;margin-top:6px">MINUTE ' + (i + 1) + ', ' + (C.length + i + 1) + '…</div>') + mvLine(m); }).join(''); }
+    else if (W.fmt === 'tabata') { h += W.blocks.map(function (m, i) { return '<div style="font-weight:800;font-size:12px;margin-top:6px">BLOC ' + (i + 1) + '</div>' + mvLine({ id: m.id, name: m.name, reps: 'MAX', unit: '' }); }).join('').replace(/MAX ×/g, 'MAX'); }
+    h += '</div>';
+    if (W.hint) h += '<p style="margin:8px 0 0;font-weight:700">Repère à ton niveau (estimation) : <b>' + W.hint[0] + ' à ' + W.hint[1] + ' tours</b>.</p>';
+    h += btn('go', '▶ LANCER · ÉCHAUFFEMENT GUIDÉ', COL, 'color:#fff;margin-top:14px') + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + btn('regen', '↻ AUTRE WOD', '#fff') + btn('back', '← MODIFIER', '#fff') + '</div>';
+    return h;
+  }
+
+  /* ---------- lecteur ---------- */
+  function startRun() {
+    var W = WGEN; WR = { W: W, phase: 'warm', el: 0, wel: 0, lt: Date.now(), paused: false, wi: 0, rounds: 0, partial: 0, splits: [], md: [], done: 0, ti: 0, warm: W.warm, cool: coolPlan(), brest: 0 };
+    if (W.fmt === 'tabata') { var iv = []; W.blocks.forEach(function (m, b) { for (var r = 0; r < 8; r++) { iv.push({ t: 'work', b: b, r: r, m: m, d: 20 }); if (r < 7) iv.push({ t: 'rest', b: b, r: r, m: m, d: 10 }); } if (b < W.blocks.length - 1) iv.push({ t: 'brest', b: b + 1, r: 0, m: W.blocks[b + 1], d: 60 }); }); WR.iv = iv; }
+    try { keepAwake(); } catch (e) {} clearInterval(WR.tid); WR.tid = setInterval(tick, 200); render();
+  }
+  function tick() {
+    if (!WR) return; var now = Date.now(), dt = now - WR.lt; WR.lt = now; if (WR.paused) return; var W = WR.W;
+    WR.el += dt; if (WR.phase === 'work') WR.wel += dt;
+    var p = WR.phase;
+    if (p === 'warm' || p === 'cool') { var arr = p === 'warm' ? WR.warm : WR.cool, z = arr[WR.wi], left = Math.ceil(z.d - WR.el / 1000); if (left <= 3 && left > 0 && WR.lb !== left) { WR.lb = left; try { buzz(60); } catch (e) {} } if (left <= 0) { try { buzz([200, 100, 200]); } catch (e) {} next(); return; } setC(fm(left)); return; }
+    if (p === 'ready') { var c = 3 - Math.floor(WR.el / 1000); if (c <= 0) { try { buzz([200, 100, 200]); } catch (e) {} WR.phase = 'work'; WR.el = 0; WR.wel = 0; WR.lm = -1; render(); return; } if (WR.lc !== c) { WR.lc = c; try { buzz(80); } catch (e) {} setC(c); } return; }
+    if (p === 'brest') { var lf = Math.ceil(W.restR - WR.el / 1000); if (lf <= 0) { WR.phase = 'work'; WR.el = 0; render(); return; } setC(fm(lf)); return; }
+    if (p !== 'work') return;
+    if (W.fmt === 'amrap') { var l = Math.ceil(W.cap - WR.wel / 1000); if (l <= 10 && l > 0 && WR.lb !== l) { WR.lb = l; try { buzz(40); } catch (e) {} } if (l <= 0) { endWork(); return; } setC(fm(l)); }
+    else if (W.fmt === 'emom') { var mi = Math.floor(WR.wel / 60000); if (mi >= W.M) { endWork(); return; } if (mi !== WR.lm) { WR.lm = mi; try { buzz([200, 100, 200]); } catch (e) {} render(); return; } var l2 = 60 - Math.floor((WR.wel % 60000) / 1000); setC(fm(l2)); }
+    else if (W.fmt === 'fortime') { var s = Math.floor(WR.wel / 1000); if (s >= W.cap) { WR.capped = 1; endWork(); return; } setC(fm(s)); }
+    else if (W.fmt === 'tabata') { var iv = WR.iv[WR.ti]; if (!iv) { endWork(); return; } var l3 = Math.ceil(iv.d - WR.el / 1000); if (l3 <= 3 && l3 > 0 && WR.lb !== l3 + 'x' + WR.ti) { WR.lb = l3 + 'x' + WR.ti; try { buzz(60); } catch (e) {} } if (l3 <= 0) { WR.ti++; WR.el = 0; if (!WR.iv[WR.ti]) { endWork(); return; } try { buzz(WR.iv[WR.ti].t === 'work' ? [200, 100, 200] : 120); } catch (e) {} render(); return; } setC(l3); }
+  }
+  function setC(v) { var c = WEL && WEL.querySelector('#wc'); if (c) c.textContent = v; }
+  function next() { var arr = WR.phase === 'warm' ? WR.warm : WR.cool; WR.wi++; WR.el = 0; WR.lb = 0; if (WR.wi >= arr.length) { if (WR.phase === 'warm') { WR.phase = 'ready'; WR.lc = 0; } else { WR.phase = 'done'; saveWod(); } WR.wi = 0; } render(); }
+  function endWork() { WR.phase = 'rate'; WR.el = 0; try { buzz([200, 100, 200, 100, 300]); } catch (e) {} render(); }
+
+  function rep(m) { return '<div style="display:flex;align-items:center;gap:10px;padding:4px 0"><div class="wt" style="width:104px;flex:none">' + svgOf(m.id) + '</div><div><span class="d" style="font-size:26px;color:' + COL + '">' + m.reps + (m.unit ? ' ' + esc(m.unit) : ' ×') + '</span> <b>' + esc(m.name) + '</b></div></div>'; }
+  function ctrl(extra) { return '<div style="display:grid;grid-template-columns:' + (extra ? '1fr 1fr' : '1fr') + ';gap:10px;margin-top:10px"><button type="button" data-wod="pause" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:52px">' + (WR.paused ? 'Reprendre' : 'Pause') + '</button>' + (extra || '') + '</div>'; }
+  function render() {
+    if (!WR) return; var W = WR.W, p = WR.phase, h = '';
+    if (p === 'warm' || p === 'cool') {
+      var arr = p === 'warm' ? WR.warm : WR.cool, z = arr[WR.wi], left = Math.ceil(z.d - WR.el / 1000);
+      h = head((p === 'warm' ? 'ÉCHAUFFEMENT ' : 'RETOUR AU CALME ') + (WR.wi + 1) + ' / ' + arr.length, (WR.wi / arr.length) * 100)
+        + '<div class="vis" style="background:var(--sand,#F5F1E8);border-radius:14px;display:flex;justify-content:center;margin-top:10px;padding:4px">' + z.svg + '</div><div class="nm d" style="margin-top:6px;font-size:28px">' + esc(z.t) + '</div>' + (z.dose ? '<div style="text-align:center;font-weight:800;color:' + COL + ';font-size:20px">' + esc(z.dose) + '</div>' : '')
+        + '<div id="wc" class="d" style="text-align:center;font-size:72px;line-height:1.1">' + fm(left) + '</div><div class="sticker" style="align-self:center;text-align:center">' + esc(z.cue) + '</div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:auto;padding-top:12px"><button type="button" data-wod="pause" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:52px">' + (WR.paused ? 'Reprendre' : 'Pause') + '</button><button type="button" data-wod="skip" style="border:3px solid #111;border-radius:14px;background:#111;color:#fff;font-weight:800;min-height:52px">Suivant →</button><button type="button" data-wod="skipall" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:52px">' + (p === 'warm' ? 'Fin échauff.' : 'Terminer') + '</button></div>';
+    } else if (p === 'ready') {
+      h = head(W.name, 0) + '<div class="d" style="text-align:center;font-size:30px;margin-top:20px">PRÊT ?</div><div id="wc" class="d" style="text-align:center;font-size:150px;line-height:1.1;color:' + COL + '">3</div><div style="font-weight:800;text-align:center;margin-top:6px">' + esc(W.desc) + '</div>' + (W.fmt === 'amrap' || W.fmt === 'fortime' ? '<div style="margin-top:10px">' + W.list.map(rep).join('') + '</div>' : '');
+    } else if (p === 'work') {
+      if (W.fmt === 'amrap') {
+        h = head(W.name, (WR.wel / 1000 / W.cap) * 100) + '<div id="wc" class="d" style="text-align:center;font-size:84px;line-height:1.05;margin-top:6px">' + fm(Math.ceil(W.cap - WR.wel / 1000)) + '</div>'
+          + '<div style="text-align:center;font-weight:800;letter-spacing:.1em">TOURS FAITS</div><div class="d" style="text-align:center;font-size:64px;line-height:1;color:' + COL + '">' + WR.rounds + '</div><div style="margin-top:8px;border:3px solid #111;border-radius:14px;background:#fff;padding:4px 10px">' + W.list.map(rep).join('') + '</div>'
+          + '<button type="button" data-wod="round" style="width:100%;margin-top:auto;border:4px solid #111;border-radius:18px;background:' + COL + ';color:#fff;font-family:Anton,Impact,sans-serif;font-size:34px;min-height:104px;box-shadow:4px 4px 0 #111">TOUR FAIT ✓</button>'
+          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><button type="button" data-wod="pause" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:48px">' + (WR.paused ? 'Reprendre' : 'Pause') + '</button><button type="button" data-wod="undo" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:48px">− 1 tour</button></div>';
+      } else if (W.fmt === 'fortime') {
+        var tot = W.rounds;
+        h = head(W.name + (tot > 1 ? ' · TOUR ' + Math.min(WR.rounds + 1, tot) + ' / ' + tot : ''), (WR.rounds / tot) * 100) + '<div id="wc" class="d" style="text-align:center;font-size:84px;line-height:1.05;margin-top:6px">' + fm(Math.floor(WR.wel / 1000)) + '</div><div style="text-align:center;font-weight:800;letter-spacing:.1em">' + (W.restR ? 'CHRONO ARRÊTÉ PENDANT LES REPOS' : 'TEMPS LIMITE ' + fm(W.cap)) + '</div>'
+          + '<div style="margin-top:8px;border:3px solid #111;border-radius:14px;background:#fff;padding:4px 10px">' + W.list.map(rep).join('') + '</div>'
+          + '<button type="button" data-wod="round" style="width:100%;margin-top:auto;border:4px solid #111;border-radius:18px;background:' + COL + ';color:#fff;font-family:Anton,Impact,sans-serif;font-size:34px;min-height:104px;box-shadow:4px 4px 0 #111">' + (tot > 1 ? 'TOUR FAIT ✓' : 'TERMINÉ ✓') + '</button>' + ctrl();
+      } else if (W.fmt === 'emom') {
+        var mi = Math.min(Math.floor(WR.wel / 60000), W.M - 1), C = W.perMin || W.cyc, items = W.perMin ? C : [C[mi % C.length]], nx = W.perMin ? null : C[(mi + 1) % C.length], dn = WR.md[mi];
+        h = head(W.name + ' · MINUTE ' + (mi + 1) + ' / ' + W.M, (mi / W.M) * 100) + '<div id="wc" class="d" style="text-align:center;font-size:84px;line-height:1.05;margin-top:6px">' + fm(60 - Math.floor((WR.wel % 60000) / 1000)) + '</div>'
+          + '<div style="margin-top:6px;border:3px solid #111;border-radius:14px;background:' + (dn ? '#BBF7D0' : '#fff') + ';padding:6px 10px">' + (W.perMin ? items.map(rep).join('') : mvLine(items[0], 1)) + '</div>' + (nx ? '<div style="margin-top:8px;font-weight:700">Ensuite : <b>' + nx.reps + (nx.unit ? ' ' + esc(nx.unit) : ' ×') + ' ' + esc(nx.name) + '</b></div>' : '')
+          + (W.perMin ? '' : '<div style="margin-top:8px;font-weight:600;font-size:14px">' + esc(tipOf(items[0].id)) + '</div>') + '<button type="button" data-wod="mdone" style="width:100%;margin-top:auto;border:4px solid #111;border-radius:18px;background:' + (dn ? '#86EFAC' : COL) + ';color:' + (dn ? '#111' : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:32px;min-height:96px;box-shadow:4px 4px 0 #111">' + (dn ? '✓ FAIT · REPOS JUSQU\'AU BIP' : 'FAIT ✓') + '</button>' + ctrl();
+      } else if (W.fmt === 'tabata') {
+        var iv = WR.iv[WR.ti], isW = iv.t === 'work', bg = isW ? '#FED7AA' : iv.t === 'brest' ? '#DBEAFE' : '#BBF7D0', blk = iv.b + 1, lab = isW ? 'EFFORT' : iv.t === 'brest' ? 'REPOS · BLOC ' + blk + ' ENSUITE' : 'REPOS';
+        h = head(W.name + ' · BLOC ' + blk + ' / ' + W.blocks.length, (WR.ti / WR.iv.length) * 100) + '<div style="margin-top:8px;border:3px solid #111;border-radius:16px;background:' + bg + ';padding:8px;text-align:center"><div class="d" style="font-size:36px;line-height:1">' + lab + '</div>' + (iv.t !== 'brest' ? '<div style="font-weight:800">SÉRIE ' + (iv.r + 1) + ' / 8</div>' : '') + '<div id="wc" class="d" style="font-size:110px;line-height:1.05">' + Math.ceil(iv.d - WR.el / 1000) + '</div></div>'
+          + '<div style="margin-top:10px">' + mvLine({ id: iv.m.id, name: iv.m.name, reps: iv.t === 'work' ? 'MAX' : 'PROCHAIN :', unit: '' }, 1).replace('MAX ×', 'MAX').replace('PROCHAIN : ×', 'PROCHAIN') + '</div><div style="margin-top:8px;font-weight:600;font-size:14px">' + esc(tipOf(iv.m.id)) + '</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:10px"><button type="button" data-wod="pause" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:52px">' + (WR.paused ? 'Reprendre' : 'Pause') + '</button><button type="button" data-wod="skipiv" style="border:3px solid #111;border-radius:14px;background:#fff;font-weight:800;min-height:52px">Passer →</button></div>';
+      }
+    } else if (p === 'brest') {
+      h = head(W.name + ' · REPOS', 0) + '<div class="d" style="text-align:center;font-size:30px;margin-top:20px">REPOS · TOUR ' + (WR.rounds + 1) + ' ENSUITE</div><div id="wc" class="d" style="text-align:center;font-size:110px;line-height:1.1">' + fm(Math.ceil(W.restR - WR.el / 1000)) + '</div><div style="text-align:center;font-weight:700">Le chrono est arrêté. Respire, bois.</div><div style="margin-top:10px">' + W.list.map(rep).join('') + '</div>' + ctrl('<button type="button" data-wod="skiprest" style="border:3px solid #111;border-radius:14px;background:#111;color:#fff;font-weight:800;min-height:52px">Je suis prêt →</button>');
+    } else if (p === 'rate') {
+      var sc = score(); WR.sc = sc;
+      h = head('SCORE', 100) + '<div class="d" style="text-align:center;font-size:30px;margin-top:16px">TERMINÉ !</div><div class="d" style="text-align:center;font-size:48px;color:' + COL + ';line-height:1.05;margin-top:4px">' + esc(sc.txt) + '</div>';
+      if (W.fmt === 'amrap') h += '<div style="text-align:center;font-weight:800;margin-top:8px">Reps du tour en cours, si tu en as fait ?</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px"><button type="button" data-wod="pm" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">−</button><span class="d" style="font-size:44px;min-width:70px;text-align:center">' + WR.partial + '</span><button type="button" data-wod="pp" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">+</button></div>';
+      if (W.fmt === 'fortime' && WR.capped) h += '<div style="text-align:center;font-weight:800;margin-top:8px">Temps limite atteint. Tours terminés :</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px"><button type="button" data-wod="rm" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">−</button><span class="d" style="font-size:44px;min-width:70px;text-align:center">' + WR.rounds + ' / ' + W.rounds + '</span><button type="button" data-wod="rp" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">+</button></div>';
+      h += '<div class="d" style="font-size:26px;text-align:center;margin-top:18px">COMMENT C\'ÉTAIT ?</div>' + btn('r|fac', 'FACILE <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">je monte un peu les reps la prochaine fois</span>', '#93C5FD') + btn('r|ok', 'OK <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">bien dosé, je garde</span>', '#86EFAC') + btn('r|dur', 'DUR <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">je baisse un peu les reps la prochaine fois</span>', '#FCA5A5');
+    } else if (p === 'cooln') {
+      h = head('BRAVO', 100) + '<div class="d" style="text-align:center;font-size:34px;margin-top:20px">RETOUR AU CALME ?</div><p style="text-align:center;font-weight:600">5 min d\'étirements doux, guidés. Recommandé après un WOD.</p>' + btn('cool', 'OUI, ON Y VA', COL, 'color:#fff') + btn('fin', 'NON, JE TERMINE', '#fff');
+    } else if (p === 'done') {
+      var r = WR.res || {}; h = head('SÉANCE TERMINÉE', 100) + '<div class="d" style="text-align:center;font-size:40px;margin-top:20px">BRAVO ' + esc(String((prof() || {}).prenom || '').toUpperCase()) + ' !</div><div class="d" style="text-align:center;font-size:44px;color:' + COL + ';margin-top:6px">' + esc(r.txt || '') + '</div>'
+        + (r.record ? '<div style="text-align:center;font-weight:900;font-size:22px;margin-top:6px">🏆 NOUVEAU RECORD sur ' + esc(W.name) + ' !</div>' : (r.prev ? '<div style="text-align:center;font-weight:700;margin-top:6px">Précédent sur ce WOD : ' + esc(r.prev) + '</div>' : ''))
+        + '<div style="border:3px solid #111;border-radius:16px;background:#FEF3C7;padding:12px;margin-top:14px;text-align:center"><div class="d" style="font-size:30px">≈ ' + (r.kcal || 0) + ' KCAL</div><div style="font-weight:600;font-size:14px">estimation d\'après ton poids et la durée</div></div>'
+        + '<div style="border:3px solid #111;border-radius:16px;background:#fff;padding:12px;margin-top:10px;font-weight:700">' + esc(r.msg || '') + '</div>' + btn('end', 'TERMINER', INK);
+    }
+    WEL.innerHTML = h; WEL.classList.add('on');
+  }
+  function score() {
+    var W = WR.W;
+    if (W.fmt === 'amrap') return { txt: WR.rounds + ' tour' + (WR.rounds > 1 ? 's' : '') + (WR.partial ? ' + ' + WR.partial + ' reps' : ''), val: WR.rounds * 1000 + WR.partial };
+    if (W.fmt === 'emom') return { txt: WR.md.filter(Boolean).length + ' / ' + W.M + ' minutes réussies', val: WR.md.filter(Boolean).length };
+    if (W.fmt === 'fortime') { if (WR.capped && WR.rounds < W.rounds) return { txt: 'Limite · ' + WR.rounds + ' / ' + W.rounds + ' tours', val: -1e7 + WR.rounds }; var s = Math.floor(WR.wel / 1000); return { txt: fm(s), val: -s }; }
+    return { txt: W.blocks.length + ' blocs terminés', val: W.blocks.length };
+  }
+  function saveWod() {
+    var W = WR.W, sc = WR.sc || score(), rt = WR.rate || 'ok', kg = bodyKg(), mins = Math.max(1, WR.wel / 60000), kc = Math.round(8 * kg * mins / 60 + 3.5 * kg * 6 / 60);
+    ST.wods = ST.wods || []; var prevB = null; ST.wods.forEach(function (x) { if (x.key === W.key && (!prevB || x.val > prevB.val)) prevB = x; });
+    var rec = !!(prevB && sc.val > prevB.val);
+    ST.wods.push({ d: today(), ts: Date.now(), fmt: W.fmt, name: W.name, key: W.key, txt: sc.txt, val: sc.val, kcal: kc, rate: rt, mins: Math.round(mins) });
+    if (ST.wods.length > 120) ST.wods = ST.wods.slice(-120);
+    var m = mul(); if (rt === 'fac') m = Math.min(1.4, m * 1.1); else if (rt === 'dur') m = Math.max(0.7, m * 0.85); ST.wodMul = Math.round(m * 100) / 100;
+    var msg = rt === 'fac' ? 'C\'était facile : au prochain WOD, je monte un peu les répétitions.' : rt === 'dur' ? 'C\'était dur : au prochain WOD, je baisse un peu les répétitions pour que tu tiennes le rythme.' : 'Bien dosé : tu gardes le même niveau. Reviens dans 2 à 3 jours (récupération).';
+    WR.res = { txt: sc.txt, kcal: kc, record: rec, prev: prevB && !rec ? prevB.txt : '', msg: msg }; save();
+  }
+
+  /* ---------- clics ---------- */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('[data-wod]'); if (!t) return; ev.stopPropagation(); ev.preventDefault(); var a = t.dataset.wod.split('|'), q = a[0];
+    if (q === 'open') { WS = WS || { fmt: 'decouverte', dur: 15 }; WS.fmt = WS.fmt || 'decouverte'; if (!ST.wodGear) ST.wodGear = { barre: 1, dips: 1, romaine: 1, corde: 1, elas: 1 }; show(setupHTML()); return; }
+    if (q === 'quit') { if (WR && ['warm', 'ready', 'work', 'brest', 'rate'].indexOf(WR.phase) > -1 && !(typeof confirm === 'function' ? confirm('Quitter le WOD ? Rien ne sera enregistré.') : true)) return; close(); try { route(); } catch (e) {} return; }
+    if (q === 'fmt') { WS.fmt = a[1]; show(setupHTML()); return; }
+    if (q === 'dur') { WS.dur = +a[1]; show(setupHTML()); return; }
+    if (q === 'gear') { var g = gear(); g[a[1]] = g[a[1]] ? 0 : 1; ST.wodGear = g; save(); show(setupHTML()); return; }
+    if (q === 'gen' || q === 'regen') { WGEN = gen(WS.fmt, FIXED[WS.fmt] ? FIXED[WS.fmt] : WS.dur); show(previewHTML()); return; }
+    if (q === 'back') { show(setupHTML()); return; }
+    if (q === 'go') { startRun(); return; }
+    if (!WR) return;
+    if (q === 'pause') { WR.paused = !WR.paused; WR.lt = Date.now(); render(); return; }
+    if (q === 'skip') { next(); return; }
+    if (q === 'skipall') { WR.wi = 99; if (WR.phase === 'warm') { WR.phase = 'ready'; WR.lc = 0; WR.wi = 0; WR.el = 0; render(); } else { WR.phase = 'done'; WR.wi = 0; saveWod(); render(); } return; }
+    if (q === 'round') { var W = WR.W; WR.rounds++; WR.splits.push(Math.round(WR.wel / 1000)); try { buzz(60); } catch (e) {} if (W.fmt === 'fortime') { if (WR.rounds >= W.rounds) { endWork(); return; } if (W.restR) { WR.phase = 'brest'; WR.el = 0; } } render(); return; }
+    if (q === 'undo') { if (WR.rounds > 0) WR.rounds--; render(); return; }
+    if (q === 'mdone') { var mi = Math.min(Math.floor(WR.wel / 60000), WR.W.M - 1); WR.md[mi] = !WR.md[mi]; render(); return; }
+    if (q === 'skiprest') { WR.phase = 'work'; WR.el = 0; render(); return; }
+    if (q === 'skipiv') { WR.ti++; WR.el = 0; if (!WR.iv[WR.ti]) endWork(); else render(); return; }
+    if (q === 'pp') { WR.partial++; render(); return; } if (q === 'pm') { WR.partial = Math.max(0, WR.partial - 1); render(); return; }
+    if (q === 'rp') { WR.rounds = Math.min(WR.W.rounds, WR.rounds + 1); render(); return; } if (q === 'rm') { WR.rounds = Math.max(0, WR.rounds - 1); render(); return; }
+    if (q === 'r') { WR.rate = a[1]; WR.sc = score(); WR.phase = 'cooln'; WR.el = 0; render(); return; }
+    if (q === 'cool') { WR.phase = 'cool'; WR.wi = 0; WR.el = 0; render(); return; }
+    if (q === 'fin') { WR.phase = 'done'; saveWod(); render(); return; }
+    if (q === 'end') { close(); try { route(); } catch (e) {} return; }
+  }, true);
+  WS = { fmt: 'decouverte', dur: 15 };
+
+  /* ---------- carte d'entrée, bien visible ---------- */
+  function lastTxt() { var l = (ST.wods || []).slice(-1)[0]; return l ? 'Dernier WOD : ' + l.name + ' · ' + l.txt + ' (' + l.d + ')' : 'Ta première séance : « Découverte », 12 min, réglée sur ton niveau.'; }
+  function wodCard() {
+    return '<div class="hsec" style="padding-bottom:0"><button type="button" data-wod="open" style="display:block;width:100%;text-align:left;border:4px solid #111;border-radius:20px;background:linear-gradient(135deg,#FF5A1F,#FACC15);color:#111;padding:14px 16px;box-shadow:5px 5px 0 #111;min-height:96px"><span class="d" style="font-size:34px;line-height:1;display:block">🔥 CROSSFIT · WOD GUIDÉ</span><span style="display:block;font-weight:800;margin-top:4px">AMRAP · EMOM · For Time · Tabata · à la maison, à ton niveau</span><span style="display:block;font-weight:600;font-size:14px;margin-top:4px">' + esc(lastTxt()) + '</span><span class="d" style="display:inline-block;margin-top:8px;background:#111;color:#fff;border-radius:99px;padding:6px 16px;font-size:20px">COMMENCER →</span></button></div>';
+  }
+  (function () {
+    var hm = home; home = function () { var h = hm(); if (typeof simKey === 'function' && simKey('seances')) return h; if (!/^#?seances$/.test(location.hash || '')) return h; var i = h.indexOf('<div class="hsec"'); return i > -1 ? h.slice(0, i) + wodCard() + h.slice(i) : wodCard() + h; };
+    var jr = jour; jour = function () { var h = jr(); var i = h.indexOf('<div class="hsec"'); return i > -1 ? h.slice(0, i) + wodCard() + h.slice(i) : h; };
+    var bc = bonusCount; bonusCount = function () { var wk = weekIdx(); return bc() + (ST.wods || []).filter(function (x) { return weekIdx(x.ts) === wk; }).length; };
+    var wk = weekKcal; weekKcal = function () { var w = weekIdx(), t = 0; (ST.wods || []).forEach(function (x) { if (weekIdx(x.ts) === w) t += x.kcal || 0; }); return wk() + t; };
+  })();
+  window.WODX = { gen: gen, T: T, mv: mv, st: function () { return WR; } };
 })();
 
 route();
