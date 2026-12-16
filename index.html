@@ -1992,7 +1992,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.16-1712';
+var APPVER = '2026.12.16-1718';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4837,7 +4837,8 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
       h = head('SCORE', 100) + '<div class="d" style="text-align:center;font-size:30px;margin-top:16px">TERMINÉ !</div><div class="d" style="text-align:center;font-size:48px;color:' + COL + ';line-height:1.05;margin-top:4px">' + esc(sc.txt) + '</div>';
       if (W.fmt === 'amrap') h += '<div style="text-align:center;font-weight:800;margin-top:8px">Reps du tour en cours, si tu en as fait ?</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px"><button type="button" data-wod="pm" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">−</button><span class="d" style="font-size:44px;min-width:70px;text-align:center">' + WR.partial + '</span><button type="button" data-wod="pp" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">+</button></div>';
       if (W.fmt === 'fortime' && WR.capped) h += '<div style="text-align:center;font-weight:800;margin-top:8px">Temps limite atteint. Tours terminés :</div><div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px"><button type="button" data-wod="rm" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">−</button><span class="d" style="font-size:44px;min-width:70px;text-align:center">' + WR.rounds + ' / ' + W.rounds + '</span><button type="button" data-wod="rp" style="width:60px;height:60px;border:3px solid #111;border-radius:14px;background:#fff;font-family:Anton;font-size:28px">+</button></div>';
-      h += '<div class="d" style="font-size:26px;text-align:center;margin-top:18px">COMMENT C\'ÉTAIT ?</div>' + btn('r|fac', 'FACILE <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">je monte un peu les reps la prochaine fois</span>', '#93C5FD') + btn('r|ok', 'OK <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">bien dosé, je garde</span>', '#86EFAC') + btn('r|dur', 'DUR <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">je baisse un peu les reps la prochaine fois</span>', '#FCA5A5');
+      h += '<div class="d" style="font-size:26px;text-align:center;margin-top:18px">COMMENT C\'ÉTAIT ?</div>' + [['tfac', 'TRÈS FACILE', 'je pouvais en faire bien plus', '#BFDBFE'], ['fac', 'FACILE', 'il m\'en restait', '#93C5FD'], ['ok', 'OK', 'bien dosé', '#86EFAC'], ['dur', 'DUR', 'limite, mais fait', '#FDBA74'], ['tdur', 'TROP DUR', 'à bout, trop chargé', '#FCA5A5']].map(function (z) { var on = WR.rate === z[0]; return btn('r|' + z[0], (on ? '✓ ' : '') + z[1] + ' <span style="font-size:14px;display:block;font-family:Barlow,sans-serif;font-weight:700">' + z[2] + '</span>', z[3], on ? 'box-shadow:0 0 0 4px ' + COL : ''); }).join('')
+        + '<textarea id="wnote" rows="2" maxlength="200" placeholder="Une note ? (douleur, énergie, sommeil…) — facultatif" style="width:100%;margin-top:12px;border:3px solid #111;border-radius:14px;padding:10px;font:inherit;box-sizing:border-box">' + esc(WR.note || '') + '</textarea>';
     } else if (p === 'cooln') {
       h = head('BRAVO', 100) + '<div class="d" style="text-align:center;font-size:34px;margin-top:20px">RETOUR AU CALME ?</div><p style="text-align:center;font-weight:600">5 min d\'étirements doux, guidés. Recommandé après un WOD.</p>' + btn('cool', 'OUI, ON Y VA', COL, 'color:#fff') + btn('fin', 'NON, JE TERMINE', '#fff');
     } else if (p === 'done') {
@@ -4859,10 +4860,10 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
     var W = WR.W, sc = WR.sc || score(), rt = WR.rate || 'ok', kg = bodyKg(), mins = Math.max(1, WR.wel / 60000), kc = Math.round(8 * kg * mins / 60 + 3.5 * kg * 6 / 60);
     ST.wods = ST.wods || []; var prevB = null; ST.wods.forEach(function (x) { if (x.key === W.key && (!prevB || x.val > prevB.val)) prevB = x; });
     var rec = !!(prevB && sc.val > prevB.val);
-    ST.wods.push({ d: today(), ts: Date.now(), fmt: W.fmt, name: W.name, key: W.key, txt: sc.txt, val: sc.val, kcal: kc, rate: rt, mins: Math.round(mins) });
+    ST.wods.push({ d: today(), ts: Date.now(), fmt: W.fmt, name: W.name, key: W.key, txt: sc.txt, val: sc.val, kcal: kc, rate: rt, note: WR.note || '', mins: Math.round(mins) });
     if (ST.wods.length > 120) ST.wods = ST.wods.slice(-120);
-    var m = mul(); if (rt === 'fac') m = Math.min(1.4, m * 1.1); else if (rt === 'dur') m = Math.max(0.7, m * 0.85); ST.wodMul = Math.round(m * 100) / 100;
-    var msg = rt === 'fac' ? 'C\'était facile : au prochain WOD, je monte un peu les répétitions.' : rt === 'dur' ? 'C\'était dur : au prochain WOD, je baisse un peu les répétitions pour que tu tiennes le rythme.' : 'Bien dosé : tu gardes le même niveau. Reviens dans 2 à 3 jours (récupération).';
+    var F = { tfac: 1.15, fac: 1.08, ok: 1, dur: 0.92, tdur: 0.8 }[rt] || 1, m = Math.max(0.7, Math.min(1.4, mul() * F)); ST.wodMul = Math.round(m * 100) / 100;
+    var msg = { tfac: 'Très facile : au prochain WOD, je monte nettement les répétitions (+15 %).', fac: 'Facile : au prochain WOD, je monte un peu les répétitions (+8 %).', ok: 'Bien dosé : tu gardes le même niveau. Reviens dans 2 à 3 jours (récupération).', dur: 'Dur : au prochain WOD, je baisse un peu les répétitions (−8 %).', tdur: 'Trop dur : au prochain WOD, je baisse nettement les répétitions (−20 %). Prends 2 à 3 jours de récupération, sommeil et hydratation.' }[rt] || '';
     WR.res = { txt: sc.txt, kcal: kc, record: rec, prev: prevB && !rec ? prevB.txt : '', msg: msg }; save();
   }
 
@@ -4888,7 +4889,7 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
     if (q === 'skipiv') { WR.ti++; WR.el = 0; if (!WR.iv[WR.ti]) endWork(); else render(); return; }
     if (q === 'pp') { WR.partial++; render(); return; } if (q === 'pm') { WR.partial = Math.max(0, WR.partial - 1); render(); return; }
     if (q === 'rp') { WR.rounds = Math.min(WR.W.rounds, WR.rounds + 1); render(); return; } if (q === 'rm') { WR.rounds = Math.max(0, WR.rounds - 1); render(); return; }
-    if (q === 'r') { WR.rate = a[1]; WR.sc = score(); WR.phase = 'cooln'; WR.el = 0; render(); return; }
+    if (q === 'r') { var nt = WEL.querySelector('#wnote'); WR.note = nt ? nt.value.slice(0, 200) : ''; WR.rate = a[1]; WR.sc = score(); WR.phase = 'cooln'; WR.el = 0; render(); return; }
     if (q === 'cool') { WR.phase = 'cool'; WR.wi = 0; WR.el = 0; render(); return; }
     if (q === 'fin') { WR.phase = 'done'; saveWod(); render(); return; }
     if (q === 'end') { close(); try { route(); } catch (e) {} return; }
