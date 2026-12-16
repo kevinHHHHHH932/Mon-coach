@@ -1992,7 +1992,7 @@ document.addEventListener('click', function (ev) { var b = ev.target.closest && 
   if (b.dataset.bib) { var q2 = b.dataset.bib.split('|'); BIB[q2[0]] = q2[1]; var y = window.scrollY; route(); window.scrollTo(0, y); }
 });
 /* ---- version + mise à jour ---- */
-var APPVER = '2026.12.16-1718';
+var APPVER = '2026.12.16-1743';
 function updToast() { if (ST.appver && ST.appver !== APPVER) { var t = document.createElement('div'); t.textContent = '✓ Mise à jour installée'; t.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:30;background:#22C55E;color:#111;border:3px solid #111;border-radius:99px;padding:10px 18px;font-weight:800;box-shadow:3px 3px 0 #111'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); } if (ST.appver !== APPVER) { ST.appver = APPVER; save(); } }
 applySwaps();
 function swapsFresh() { if (JSON.stringify([ST.swap || {}, ST.aswap || {}, ST.prog || null]) !== SWSIG) applySwaps(); }
@@ -4682,7 +4682,7 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
     if (kind === 'dip' && !g.dips) id = 'dbc';
     if (kind === 'rope' && !g.corde) { k = 'jack'; id = 'jj'; }
     var reps = (kind === 'pull' && !g.barre) ? [8, 10, 12, 14][L] : (k === 'jack' && kind === 'rope' ? T.jack.reps[lvl(T.jack.lv)] : t.reps[L]);
-    var r = Math.max(2, Math.round(reps * (f || 1) * mul()));
+    var r = Math.max(2, Math.round(reps * (f || 1) * mul())); if (r >= 15) r = Math.round(r / 5) * 5;
     return { k: k, id: id, name: nameOf(id), reps: r, unit: unitOf(id), spr: T[k].spr };
   }
   function pickMix(dur) {
@@ -4747,21 +4747,30 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
   function close() { if (WR && WR.tid) clearInterval(WR.tid); WR = null; WGEN = null; if (WEL) WEL.classList.remove('on'); document.body.style.overflow = ''; try { releaseAwake(); } catch (e) {} }
 
   /* ---------- écran de réglage + aperçu ---------- */
+  var CAT = [['decouverte', 0], ['amrap', 10], ['emom', 15], ['tabata', 15], ['fortime', 15], ['amrap', 20], ['cindy', 0], ['chelsea', 0], ['barbara', 0], ['angie', 0]];
+  var WLIST = null;
+  function buildList() { WLIST = CAT.map(function (c) { return gen(c[0], FIXED[c[0]] ? FIXED[c[0]] : c[1]); }); }
+  function brief(W) {
+    var L = W.list || W.perMin || W.cyc || W.blocks || []; return L.map(function (m) { return (W.fmt === 'tabata' ? '' : m.reps + (m.unit ? ' ' + m.unit : ' ') + ' ') + m.name.toLowerCase(); }).join(' · ');
+  }
+  var TAG = { amrap: 'AMRAP', emom: 'EMOM', fortime: 'FOR TIME', tabata: 'TABATA' };
   function setupHTML() {
-    var s = WS, h = head('CHOISIS TON WOD'), g = gear();
-    h += '<div class="d" style="font-size:30px;margin-top:10px">CROSSFIT À LA MAISON</div><p style="margin:2px 0 6px;font-weight:600">Guidé de A à Z, avec les reps réglées sur <b>ton niveau</b>.</p>';
-    h += '<div class="side" style="text-align:left;margin-top:8px">1 · FORMAT</div>';
-    ORDERF.forEach(function (k) { var f = FMT[k], on = s.fmt === k; h += '<button type="button" data-wod="fmt|' + k + '" style="display:block;width:100%;text-align:left;margin-top:8px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';padding:10px 12px;min-height:56px;' + (on ? 'box-shadow:0 0 0 4px ' + COL + ';' : 'box-shadow:2px 2px 0 ' + INK + ';') + '"><span class="d" style="font-size:22px">' + (on ? '✓ ' : '') + f.n + (k === 'decouverte' ? ' · POUR COMMENCER' : '') + '</span><span style="display:block;font-weight:600;font-size:14px">' + f.d + '</span></button>'; });
-    if (FIXED[s.fmt] == null) {
-      h += '<div class="side" style="text-align:left;margin-top:14px">2 · DURÉE DU WOD (sans échauffement)</div><div style="display:flex;gap:8px;margin-top:8px">' + [10, 15, 20, 30].map(function (d) { var on = s.dur === d; return '<button type="button" data-wod="dur|' + d + '" style="flex:1;min-height:54px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';font-family:Anton,Impact,sans-serif;font-size:22px;' + (on ? 'box-shadow:0 0 0 4px ' + COL + ';' : '') + '">' + (on ? '✓ ' : '') + d + '\'</button>'; }).join('') + '</div>';
-    }
-    h += '<div class="side" style="text-align:left;margin-top:14px">3 · MATÉRIEL À LA MAISON</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">';
+    if (!WLIST) buildList(); var g = gear(), done = {}; (ST.wods || []).forEach(function (x) { done[x.name] = x; });
+    var h = head('CHOISIS TON WOD') + '<div class="d" style="font-size:30px;margin-top:10px">CROSSFIT À LA MAISON</div><p style="margin:2px 0 6px;font-weight:600">Touche un WOD pour voir le détail, puis lance-le. Reps réglées sur <b>ton niveau</b>.</p>';
+    WLIST.forEach(function (W, i) {
+      var d = done[W.name], first = W.fk === 'decouverte' && !d;
+      h += '<button type="button" data-wod="pick|' + i + '" style="display:block;width:100%;text-align:left;margin-top:10px;border:3px solid ' + INK + ';border-radius:16px;background:' + (first ? YEL : '#fff') + ';padding:10px 12px;min-height:76px;box-shadow:3px 3px 0 ' + INK + (first ? ',0 0 0 4px ' + COL : '') + '">'
+        + '<span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span class="d" style="font-size:24px;line-height:1.05">' + esc(W.name) + '</span><span style="font-weight:900;color:' + COL + ';font-size:13px;white-space:nowrap">' + TAG[W.fmt] + ' · ≈ ' + Math.round(W.tot / 60) + ' MIN</span></span>'
+        + '<span style="display:block;font-weight:600;font-size:14px;margin-top:3px">' + esc(brief(W)) + '</span>'
+        + (first ? '<span style="display:block;font-weight:900;font-size:12px;margin-top:3px">★ POUR COMMENCER</span>' : '') + (d ? '<span style="display:block;font-weight:800;font-size:12px;margin-top:3px;color:#166534">✓ Fait · dernier score : ' + esc(d.txt) + '</span>' : '') + '</button>';
+    });
+    h += '<div class="side" style="text-align:left;margin-top:16px">MON MATÉRIEL (les WODs s\'adaptent)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">';
     [['barre', 'Barre de traction'], ['dips', 'Barre de dips'], ['romaine', 'Chaise romaine'], ['corde', 'Corde à sauter'], ['elas', 'Élastiques']].forEach(function (z) { var on = !!g[z[0]]; h += '<button type="button" data-wod="gear|' + z[0] + '" style="min-height:52px;border:3px solid ' + INK + ';border-radius:14px;background:' + (on ? YEL : '#fff') + ';font-weight:800;' + (on ? 'box-shadow:0 0 0 3px ' + COL + ';' : '') + '">' + (on ? '✓ ' : '') + z[1] + '</button>'; });
-    h += '</div>' + btn('gen', 'VOIR MON WOD →', COL, 'margin-top:16px;color:#fff');
-    return h;
+    return h + '</div>' + btn('surprise', '🎲 SURPRENDS-MOI', '#fff', 'margin-top:14px');
   }
   function previewHTML() {
     var W = WGEN, h = head(W.name);
+    h += btn('go', '▶ LANCER CE WOD', COL, 'color:#fff;font-size:30px;min-height:76px;margin-top:10px') + '<div style="text-align:center;font-weight:700;font-size:13px;margin-top:4px">Échauffement guidé d\'abord, puis le WOD</div>';
     h += '<div class="d" style="font-size:36px;margin-top:10px;line-height:1">' + esc(W.name) + '</div><div style="font-weight:800;color:' + COL + ';letter-spacing:.08em">' + ({ amrap: 'AMRAP', emom: 'EMOM', fortime: 'FOR TIME', tabata: 'TABATA' })[W.fmt] + ' · ≈ ' + Math.round(W.tot / 60) + ' MIN + ÉCHAUFFEMENT 6 MIN</div><p style="margin:6px 0;font-weight:600">' + esc(W.desc) + '</p>';
     h += '<div style="border:3px solid ' + INK + ';border-radius:16px;background:#fff;padding:4px 12px;margin-top:6px">';
     if (W.fmt === 'amrap') { h += '<div class="side" style="text-align:left;margin:8px 0 0">À CHAQUE TOUR</div>' + W.list.map(function (m) { return mvLine(m); }).join(''); }
@@ -4770,7 +4779,7 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
     else if (W.fmt === 'tabata') { h += W.blocks.map(function (m, i) { return '<div style="font-weight:800;font-size:12px;margin-top:6px">BLOC ' + (i + 1) + '</div>' + mvLine({ id: m.id, name: m.name, reps: 'MAX', unit: '' }); }).join('').replace(/MAX ×/g, 'MAX'); }
     h += '</div>';
     if (W.hint) h += '<p style="margin:8px 0 0;font-weight:700">Repère à ton niveau (estimation) : <b>' + W.hint[0] + ' à ' + W.hint[1] + ' tours</b>.</p>';
-    h += btn('go', '▶ LANCER · ÉCHAUFFEMENT GUIDÉ', COL, 'color:#fff;margin-top:14px') + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + btn('regen', '↻ AUTRE WOD', '#fff') + btn('back', '← MODIFIER', '#fff') + '</div>';
+    h += btn('go', '▶ LANCER CE WOD', COL, 'color:#fff;margin-top:14px') + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' + btn('regen', '↻ AUTRE VARIANTE', '#fff') + btn('back', '← RETOUR', '#fff') + '</div>';
     return h;
   }
 
@@ -4870,12 +4879,12 @@ document.addEventListener('input', function (ev) { if (ev.target && ev.target.id
   /* ---------- clics ---------- */
   document.addEventListener('click', function (ev) {
     var t = ev.target.closest && ev.target.closest('[data-wod]'); if (!t) return; ev.stopPropagation(); ev.preventDefault(); var a = t.dataset.wod.split('|'), q = a[0];
-    if (q === 'open') { WS = WS || { fmt: 'decouverte', dur: 15 }; WS.fmt = WS.fmt || 'decouverte'; if (!ST.wodGear) ST.wodGear = { barre: 1, dips: 1, romaine: 1, corde: 1, elas: 1 }; show(setupHTML()); return; }
+    if (q === 'open') { WLIST = null; if (!ST.wodGear) ST.wodGear = { barre: 1, dips: 1, romaine: 1, corde: 1, elas: 1 }; show(setupHTML()); return; }
     if (q === 'quit') { if (WR && ['warm', 'ready', 'work', 'brest', 'rate'].indexOf(WR.phase) > -1 && !(typeof confirm === 'function' ? confirm('Quitter le WOD ? Rien ne sera enregistré.') : true)) return; close(); try { route(); } catch (e) {} return; }
-    if (q === 'fmt') { WS.fmt = a[1]; show(setupHTML()); return; }
-    if (q === 'dur') { WS.dur = +a[1]; show(setupHTML()); return; }
-    if (q === 'gear') { var g = gear(); g[a[1]] = g[a[1]] ? 0 : 1; ST.wodGear = g; save(); show(setupHTML()); return; }
-    if (q === 'gen' || q === 'regen') { WGEN = gen(WS.fmt, FIXED[WS.fmt] ? FIXED[WS.fmt] : WS.dur); show(previewHTML()); return; }
+    if (q === 'pick') { WGEN = WLIST[+a[1]]; WGEN.idx = +a[1]; show(previewHTML()); try { WEL.scrollTop = 0; } catch (e) {} return; }
+    if (q === 'surprise') { WGEN = gen('surprise', rnd([10, 15, 20])); WGEN.idx = -1; show(previewHTML()); try { WEL.scrollTop = 0; } catch (e) {} return; }
+    if (q === 'gear') { var g = gear(); g[a[1]] = g[a[1]] ? 0 : 1; ST.wodGear = g; save(); buildList(); show(setupHTML()); return; }
+    if (q === 'regen') { var o = WGEN, nw = gen(o.fk, o.dur); nw.idx = o.idx; if (o.idx >= 0 && WLIST) WLIST[o.idx] = nw; WGEN = nw; show(previewHTML()); try { WEL.scrollTop = 0; } catch (e) {} return; }
     if (q === 'back') { show(setupHTML()); return; }
     if (q === 'go') { startRun(); return; }
     if (!WR) return;
